@@ -9,7 +9,11 @@ Uso típico (desde cualquier carpeta):
 Modo local (DC-ORGANIZACION-LOCAL-02), para trabajar sobre los dos repositorios principales sin crear copias:
   ... -ModoLocal [-RamaLocal develop]   # usa -Backend/-Front tal cual: verifica rama y commits, actualiza por fast-forward,
                                         # construye desde esos repositorios (sin worktrees) y etiqueta las imágenes por HEAD
-  ... -ModoLocal -RestaurarDesde <dump> # en un volumen NUEVO restaura un pg_dump -Fc antes de arrancar (nunca sobre una base existente)
+  ... -ModoLocal -RestaurarDesde <copia> # solo en un volumen NUEVO (nunca sobre una base existente):
+                                        #   *.tar.gz de pg_basebackup -Ft -z -X fetch: copia física, catálogo idéntico (recomendada)
+                                        #   *.dump de pg_dump -Fc: copia lógica. Restaura datos, pero PostgreSQL reescribe el texto de
+                                        #   algunos CHECK y el guard de esquema M4 la rechaza al arrancar el Backend.
+                                        # Con copia física, secretos\postgres-password debe ser la contraseña de la base de origen.
   ... -ModoLocal -Rollback              # vuelve a arrancar las imágenes de la ejecución anterior (estado-anterior.json)
 
 Garantías:
@@ -221,8 +225,19 @@ $volumen = "${Proyecto}_pg_data"
 docker volume inspect $volumen *> $null
 $baseNueva = ($LASTEXITCODE -ne 0)
 if ($RestaurarDesde -and -not $baseNueva) { Alto "-RestaurarDesde solo se admite sobre un volumen nuevo; $volumen ya existe y no se toca." }
+$fisica = $RestaurarDesde -and $RestaurarDesde.EndsWith('.tar.gz')
+if ($fisica) {
+  if (-not (Test-Path $RestaurarDesde)) { Alto "No existe la copia $RestaurarDesde." }
+  Paso "Restauración física de $(Split-Path $RestaurarDesde -Leaf) en el volumen nuevo $volumen"
+  docker @dc create postgres | Out-Null; if ($LASTEXITCODE -ne 0) { Alto 'No se pudo crear el volumen de PostgreSQL.' }
+  $dir = Split-Path (Resolve-Path $RestaurarDesde) -Parent; $archivo = Split-Path $RestaurarDesde -Leaf
+  docker run --rm -v "${volumen}:/var/lib/postgresql/data" -v "${dir}:/copia:ro" --entrypoint sh postgres:16.15 -c "test `$(ls -A /var/lib/postgresql/data | wc -l) -eq 0 && tar -xzf /copia/$archivo -C /var/lib/postgresql/data && chown -R postgres:postgres /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data"
+  if ($LASTEXITCODE -ne 0) { Alto 'La restauración física falló (o el volumen no estaba vacío); el volumen queda para inspección.' }
+  $baseNueva = $false
+  'Copia física extraída en el volumen nuevo.'
+}
 docker @dc up -d --wait postgres mailpit; if ($LASTEXITCODE -ne 0) { Alto 'PostgreSQL o Mailpit no arrancaron.' }
-if ($RestaurarDesde) {
+if ($RestaurarDesde -and -not $fisica) {
   if (-not (Test-Path $RestaurarDesde)) { Alto "No existe el volcado $RestaurarDesde." }
   Paso "Restauración de $(Split-Path $RestaurarDesde -Leaf) en el volumen nuevo $volumen"
   docker @dc cp $RestaurarDesde 'postgres:/tmp/restaurar.dump' | Out-Null
