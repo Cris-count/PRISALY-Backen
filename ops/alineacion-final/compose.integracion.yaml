@@ -1,0 +1,14 @@
+# DC-DIA-INTEGRACION-03/04 · Solo el QA narrativo aislado (proyecto prisaly-narrativa-qa, WEB_PORT=18375). Se añade DESPUÉS de
+# compose.yaml y compose.narrativa.yaml:
+#   docker compose -p prisaly-narrativa-qa -f compose.yaml -f compose.narrativa.yaml -f compose.integracion.yaml up -d --wait
+# El portal se sirve en 18375, así que el Backend debe aceptar ese Origin (CORS y comprobación de Origin de P3) y el
+# acceso rápido QA, que compose.yaml ya habilita para QA local, debe enlazar a él. Sin secretos.
+# NO aplicar en dc105, Staging ni producción: el acceso rápido QA y la cookie no segura son solo para pruebas locales.
+# El Frontend de este entorno se construye con `ng build --configuration narrativa-qa-sim` (visor 3D contra la
+# señalización local Pixel Streaming 2 en ws://127.0.0.1:8898, ver ops/alineacion-final/MUNDO-24-PS2.md).
+services:
+  backend:
+    environment:
+      CORS_ORIGINS: http://localhost:18375,http://127.0.0.1:18375,http://localhost:18175,http://127.0.0.1:18175,http://localhost:4200,http://127.0.0.1:4200
+      PRISALY_QA_ACCESO_RAPIDO_ORIGEN: http://localhost:18375
+      PRISALY_M1_ACTIVACION_DOCENTE_ENLACE: http://localhost:18375/activacion-docente
