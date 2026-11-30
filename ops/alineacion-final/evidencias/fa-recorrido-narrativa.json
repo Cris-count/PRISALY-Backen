@@ -1,0 +1,729 @@
+[
+ {
+  "paso": "admin acceso rápido QA",
+  "metodo": "POST",
+  "ruta": "/v1/qa/acceso-rapido/personal/administrador",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "docente acceso rápido QA",
+  "metodo": "POST",
+  "ruta": "/v1/qa/acceso-rapido/personal/docente",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "admin busca estudiante",
+  "metodo": "GET",
+  "ruta": "/v1/admin/estudiantes?correo=estudiante.dc106@prisaly.test",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] crear caso",
+  "metodo": "POST",
+  "ruta": "/v1/casos",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] escenario",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/escenarios",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] pregunta",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/escenarios/{id}/preguntas",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] opción",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/preguntas/{id}/opciones",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] rúbrica",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/rubrica",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso interactivo FA] publicar caso",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/publicar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "narrativa: consulta inicial vacía",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "narrativa: sin borrador no se publica",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/narrativa/publicar",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "SIN_BORRADOR"
+ },
+ {
+  "paso": "narrativa: recurso visual inexistente rechazado",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 422,
+  "estado": 422,
+  "aprobada": true,
+  "codigo": "GUION_INVALIDO"
+ },
+ {
+  "paso": "422 indica RECURSO_VISUAL_NO_CATALOGADO",
+  "aprobada": true,
+  "errores": [
+   {
+    "ruta": "personajes[0].recursoVisual",
+    "motivo": "RECURSO_VISUAL_NO_CATALOGADO"
+   }
+  ]
+ },
+ {
+  "paso": "narrativa: estudiante sin Bearer no guarda",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 401,
+  "estado": 401,
+  "aprobada": true,
+  "codigo": "UNAUTHENTICATED"
+ },
+ {
+  "paso": "narrativa: administrador no guarda caso ajeno",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 403,
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "narrativa: guardar borrador v1",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "narrativa: recuperar borrador",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "borrador recuperado idéntico",
+  "aprobada": true
+ },
+ {
+  "paso": "narrativa: publicar v1",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/narrativa/publicar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "v1 publicada",
+  "aprobada": true,
+  "version": 1,
+  "hash": "b60fce03655bca36f8822503433fe13411e32125a0b87f124442ef3449f286c0"
+ },
+ {
+  "paso": "[Caso tradicional FA] crear caso",
+  "metodo": "POST",
+  "ruta": "/v1/casos",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] escenario",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/escenarios",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] pregunta",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/escenarios/{id}/preguntas",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] opción",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/preguntas/{id}/opciones",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] rúbrica",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/rubrica",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Caso tradicional FA] publicar caso",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/publicar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Sesión interactiva FA] programar sesión",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Sesión interactiva FA] convocar estudiante",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones/{id}/convocatorias",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "narrativa: caso programado bloquea nuevos borradores",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "CONTENIDO_BLOQUEADO"
+ },
+ {
+  "paso": "[Sesión tradicional FA] programar sesión",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[Sesión tradicional FA] convocar estudiante",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones/{id}/convocatorias",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "estudiante solicita código",
+  "metodo": "POST",
+  "ruta": "/v1/acceso-estudiante/solicitar",
+  "esperado": 202,
+  "estado": 202,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "código recibido en Mailpit",
+  "aprobada": true
+ },
+ {
+  "paso": "estudiante valida código",
+  "metodo": "POST",
+  "ruta": "/v1/acceso-estudiante/validar",
+  "esperado": 204,
+  "estado": 204,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "docente abre la sesión",
+  "metodo": "PATCH",
+  "ruta": "/m4/sesiones/{id}/estado",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "docente abre la sesión",
+  "metodo": "PATCH",
+  "ruta": "/m4/sesiones/{id}/estado",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: iniciar intento",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/sesiones/{id}/intentos",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: fase",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/fase",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "fase EXPLORACION",
+  "aprobada": true,
+  "fase": "EXPLORACION"
+ },
+ {
+  "paso": "interactivo: guion autorizado (P1)",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "P1 = publicación fijada v1",
+  "aprobada": true,
+  "respuesta_real": {
+   "idGuion": "e13e3f39-a5e2-480d-ae58-119604efd5a0",
+   "version": 1,
+   "hashDefinicion": "b60fce03655bca36f8822503433fe13411e32125a0b87f124442ef3449f286c0"
+  }
+ },
+ {
+  "paso": "P1 sin datos académicos",
+  "aprobada": true
+ },
+ {
+  "paso": "interactivo: P1 sin cookie",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 401,
+  "estado": 401,
+  "aprobada": true,
+  "codigo": "UNAUTHENTICATED"
+ },
+ {
+  "paso": "interactivo: P1 con Bearer de personal",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 401,
+  "estado": 401,
+  "aprobada": true,
+  "codigo": "UNAUTHENTICATED"
+ },
+ {
+  "paso": "interactivo: P1 de intento inexistente",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": [
+   403,
+   404
+  ],
+  "estado": 404,
+  "aprobada": true,
+  "codigo": "INTENTO_NO_ENCONTRADO"
+ },
+ {
+  "paso": "interactivo: reanudar conserva el intento",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/sesiones/{id}/intentos",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: P1 tras reanudar",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "mismo guion tras reanudar",
+  "aprobada": true
+ },
+ {
+  "paso": "R2: contenido bloqueado en EXPLORACION",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/contenido",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "CUESTIONARIO_NO_INICIADO"
+ },
+ {
+  "paso": "R2: respuesta bloqueada en EXPLORACION",
+  "metodo": "PUT",
+  "ruta": "/v1/estudiantes/intentos/{id}/respuestas/{id}",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "CUESTIONARIO_NO_INICIADO"
+ },
+ {
+  "paso": "R2: P3 sin Origin autorizado",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/cuestionario",
+  "esperado": [
+   401,
+   403
+  ],
+  "estado": 401,
+  "aprobada": true,
+  "codigo": "UNAUTHENTICATED"
+ },
+ {
+  "paso": "R2: Finalizar investigación (P3)",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/cuestionario",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "R2: P3 idempotente",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/cuestionario",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "P3 idempotente",
+  "aprobada": true
+ },
+ {
+  "paso": "R2: P1 cerrada en CUESTIONARIO",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "EXPLORACION_CERRADA"
+ },
+ {
+  "paso": "interactivo: contenido tras transición",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/contenido",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: responder",
+  "metodo": "PUT",
+  "ruta": "/v1/estudiantes/intentos/{id}/respuestas/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: completitud",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/completitud",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: finalizar",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/finalizar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: evaluar",
+  "metodo": "POST",
+  "ruta": "/v1/evaluacion/intentos/{id}",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: liberar",
+  "metodo": "POST",
+  "ruta": "/v1/evaluacion/intentos/{id}/liberacion",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "interactivo: resultado del estudiante",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/calificacion",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: iniciar intento",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/sesiones/{id}/intentos",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: fase",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/fase",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "fase SIN_FASES",
+  "aprobada": true
+ },
+ {
+  "paso": "tradicional: sin narrativa",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "NARRATIVA_NO_DISPONIBLE"
+ },
+ {
+  "paso": "tradicional: contenido directo",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/contenido",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: responder sin transición",
+  "metodo": "PUT",
+  "ruta": "/v1/estudiantes/intentos/{id}/respuestas/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: P3 no aplica",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/cuestionario",
+  "esperado": 409,
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "INTENTO_SIN_FASES"
+ },
+ {
+  "paso": "tradicional: finalizar",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/finalizar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: evaluar",
+  "metodo": "POST",
+  "ruta": "/v1/evaluacion/intentos/{id}",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: liberar",
+  "metodo": "POST",
+  "ruta": "/v1/evaluacion/intentos/{id}/liberacion",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "tradicional: resultado del estudiante",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/calificacion",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "notificaciones de calificación (RF-27)",
+  "aprobada": true,
+  "asuntos": [
+   "Calificación disponible: Sesión tradicional FA",
+   "Calificación disponible: Sesión interactiva FA",
+   "PRISALY — Código de acceso",
+   "Convocatoria a sesión Sesión tradicional FA"
+  ]
+ }
+]

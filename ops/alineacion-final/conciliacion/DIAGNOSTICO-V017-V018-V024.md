@@ -38,3 +38,13 @@ Hashes calculados sobre el contenido versionado (finales de línea LF).
 - `ensayo-aislado.sh` — arranque de la imagen contra la base desechable `alin02-pg` (uso: `run <dir> <nombre> <locations> <contrato> [montaje]`).
 
 Estas migraciones están fuera del classpath (`ops/`): no se aplican por accidente.
+
+## Resolución DC-FA-01-02-R1 (30-nov-2026)
+
+- **DA-12/DA-13, aplicadas:** `db/sim-integral-propuesta/V025__sim_guion_narrativo.sql` y `V026__sim_fase_intento.sql` (DDL idéntico a V017 y V018) y el contrato `bd0052-v013-integral-dc92-sim` en `M4SchemaContract`, con su `.properties` generado por `M4SchemaReferenceIT`. El delta de estructura frente a `integral-dc92` es idéntico al delta de V017+V018 sobre V013 (153 entradas). `EsquemaFasesIntentoConfig` y `EsquemaAccesoEstudianteConfig` admiten el contrato nuevo. Probado en `M4SchemaContratoPostgreSqlIT` (aceptación, actualización desde V023, rechazo de V024, rechazo de contratos anteriores, trigger y CHECK alterados) y en pilas aisladas (actualización real desde una copia de dc105 y base nueva).
+- **DA-11, decisión registrada:** V024 (DC-116, investigación A1) **no forma parte** del contrato narrativo. Verificado que no está aplicada en ningún entorno compartido conocido:
+  - dc105: V023;
+  - Staging: contrato `integral-dc92`, historial 001–023 (`deploy/railway/README.md`, rama `integracion/railway-staging`);
+  - en las ramas remotas, `dc116-propuesta` solo aparece en `develop`, `integracion/alineacion-final` y `feature/ops-entorno-local-unificado`, y no figura en ninguna lista de ubicaciones Flyway.
+
+  Si se adopta DC-116 después de aplicar V025/V026, debe hacerse con un número posterior (V027 o superior), porque Flyway rechazaría V024 por estar fuera de orden. El archivo V024 actual no se modifica en este incremento. **Pendiente:** confirmación de Cristian (autor de PR #101) de que V024 no se aplicó en ningún entorno propio.

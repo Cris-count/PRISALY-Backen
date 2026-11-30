@@ -4,14 +4,13 @@ Incremento DC-MVP-09-DIA-INT-04-R1 (Plan Maestro 3.3, incremento 3.1). Orden DC-
 
 ## 0. Estado de disponibilidad (léelo primero)
 
-| Pieza | En el código | Habilitada en algún entorno | Probada por HTTP en este incremento |
+| Pieza | En el código | dc105 / Staging | QA aislado con el contrato combinado (30-nov) |
 |---|---|---|---|
-| Autoría docente M3 (guardar, consultar, publicar) | Sí | **No**: `prisaly.m3.narrativa.publicacion.enabled=false` | Pendiente (FA-03) |
-| Catálogo visual `catalogo-visual-1` (CB-02) | Sí, en `develop` | Solo se usa cuando M3 narrativa está activa | Pendiente (FA-03) |
-| Fases del intento y P1–P4 (`/narrativa`, `/fase`, `/cuestionario`, `/completitud`) | Sí | **No**: `prisaly.m5.exploracion.fases[.http].enabled=false` | Pendiente (FA-04) |
-| Esquema (V017/V018 → candidatas V025/V026) y contrato M4 combinado | En preparación (FA-02) | **No**: hoy dc105 y Staging usan `bd0052-v013-integral-dc92` (V001–V023), que no incluye las tablas narrativas | Pendiente |
+| Autoría docente M3 (guardar, consultar, publicar) y catálogo `catalogo-visual-1` | Sí | **Apagada** | **Probada por HTTP** |
+| Fases del intento y P1–P4 | Sí | **Apagadas** | **Probadas por HTTP** (R2 incluida) |
+| Esquema V025/V026 y contrato `bd0052-v013-integral-dc92-sim` | Rama `feature/esquema-integral-m3-m5` | **No aplicado** (siguen en V023, contrato `integral-dc92`) | Aplicado desde V023 (copia física de dc105) y sobre una base nueva |
 
-**Hasta que FA-02 publique el contrato combinado, ninguna de estas rutas existe en dc105 ni en Staging (responden 404).** Se puede programar contra este contrato. No uses datos ficticios en lugar del Backend real.
+Hoy las rutas responden 404 en dc105 y en Staging. Para encenderlas hace falta fusionar la rama y que Dirección Central autorice aplicar V025/V026 en ese entorno (sección 3). Se puede programar contra este contrato; las respuestas del QA aislado son reales (sección 5). No uses datos ficticios en lugar del Backend.
 
 Todas las rutas llevan el prefijo de contexto `/api` (por ejemplo, `http://localhost:18175/api/v1/...` detrás del nginx del QA). Errores en todas ellas: `{"code": "...", "message": "..."}`; los 422 de guion añaden `errores[]`. Respuestas 200 con `Cache-Control: no-store`.
 
@@ -86,11 +85,22 @@ Caso interactivo (con guion): iniciar → EXPLORACION → [Finalizar investigaci
 - Antes de llamar a P3, el Frontend debe pedir confirmación: la vuelta a `EXPLORACION` no existe.
 - `POST /finalizar` se admite desde cualquier fase. La evaluación y la liberación (M6) no cambian.
 
-## 3. Interruptores necesarios (los publicará FA-02)
+## 3. Activación (FA-02)
 
-`prisaly.m3.narrativa.publicacion.enabled=true`, `prisaly.m5.exploracion.fases.enabled=true`, `prisaly.m5.exploracion.fases.http.enabled=true`, el contrato de esquema M4 combinado y las ubicaciones Flyway correspondientes. Los valores exactos y el procedimiento de arranque se publicarán con FA-02.
+Override `ops/alineacion-final/compose.narrativa.yaml`, encima de `compose.yaml`:
+
+- `SPRING_FLYWAY_LOCATIONS`: las cinco ubicaciones del contrato integral DC-92 más `classpath:db/sim-integral-propuesta` (V025 = V017 y V026 = V018, mismo DDL).
+- `prisaly.m4.schema-contract=bd0052-v013-integral-dc92-sim`.
+- `PRISALY_M3_NARRATIVA_PUBLICACION_ENABLED=true`, `PRISALY_M5_EXPLORACION_FASES_ENABLED=true`, `PRISALY_M5_EXPLORACION_FASES_HTTP_ENABLED=true`.
+
+Sobre una base en V023, Flyway aplica 025 y 026 en orden, sin `outOfOrder`. Después, el guard M4 exige el contrato nuevo, y el contrato anterior ya no la acepta. **Paso irreversible para esa base**: solo con autorización y con copia física previa (`pg_basebackup`).
 
 ## 4. Fuera de este incremento
 
 - Persistencia de investigación A1 (V024 DC-116, notas/pistas/edificios/zonas): separada (DA-11/DA-16). La libreta sigue en memoria en el Frontend.
 - No existe persistencia de decisiones ni marcas narrativas por estudiante: las consecuencias `marca`/`personaje` se aplican en el cliente.
+
+## 5. Respuestas reales (QA aislado `prisaly-narrativa-qa`, 30-nov, rama `feature/esquema-integral-m3-m5`)
+
+- `GET /api/v1/casos/{idCaso}/narrativa` (docente) y los campos de P1 verificados (`idGuion`, `version`, `hashDefinicion` idénticos a la publicación fijada): [`ops/alineacion-final/evidencias/fa-json-real.json`](../../../ops/alineacion-final/evidencias/fa-json-real.json).
+- Recorrido completo, 84/84 pasos: [`ops/alineacion-final/evidencias/fa-recorrido-narrativa.json`](../../../ops/alineacion-final/evidencias/fa-recorrido-narrativa.json). Se reproduce con `ops/alineacion-final/pruebas/recorrido_narrativa.py`.
