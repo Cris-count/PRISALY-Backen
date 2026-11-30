@@ -104,3 +104,8 @@ Sobre una base en V023, Flyway aplica 025 y 026 en orden, sin `outOfOrder`. Desp
 
 - `GET /api/v1/casos/{idCaso}/narrativa` (docente) y los campos de P1 verificados (`idGuion`, `version`, `hashDefinicion` idénticos a la publicación fijada): [`ops/alineacion-final/evidencias/fa-json-real.json`](../../../ops/alineacion-final/evidencias/fa-json-real.json).
 - Recorrido completo, 84/84 pasos: [`ops/alineacion-final/evidencias/fa-recorrido-narrativa.json`](../../../ops/alineacion-final/evidencias/fa-recorrido-narrativa.json). Se reproduce con `ops/alineacion-final/pruebas/recorrido_narrativa.py`.
+- Pruebas complementarias (DC-DIA-INTEGRACION-03), 58/58: [`ops/alineacion-final/evidencias/fa-complementario.json`](../../../ops/alineacion-final/evidencias/fa-complementario.json), reproducibles con `ops/alineacion-final/pruebas/recorrido_complementario.py`.
+  - Intento de otro estudiante: P1, P2, P3 y `/contenido` responden `403 FORBIDDEN` y la fase del titular no cambia.
+  - Reinicio del Backend: el guion docente y el P1 fijado al intento se recuperan idénticos (`idGuion`, `hashDefinicion`); la cookie estudiantil sigue siendo válida. Los Bearer de personal se pierden (deuda conocida `TD-M1-AUTH-PROVISIONAL`, tokens en memoria): el docente debe volver a autenticarse.
+  - Reinicio de PostgreSQL: mismos datos, sin pérdida; el Backend reconecta sin reiniciarse.
+  - Caso programado: guardar y publicar la narrativa responden `409 CONTENIDO_BLOQUEADO` y la publicación vigente queda intacta.
