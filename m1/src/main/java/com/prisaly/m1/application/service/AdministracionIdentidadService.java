@@ -97,6 +97,11 @@ public class AdministracionIdentidadService {
         return gestion.asignar(idUsuario, idPermiso, exigirAdministrador());
     }
 
+    @Transactional
+    public List<AsignacionPermiso> asignarVarios(UUID idUsuario, List<Integer> ids) {
+        UUID administrador = exigirAdministrador();
+        return ids.stream().sorted().map(id -> gestion.asignar(idUsuario, id, administrador)).toList();
+    }
     public void revocar(UUID idUsuario, Integer idPermiso) {
         gestion.revocar(idUsuario, idPermiso, exigirAdministrador());
     }
@@ -106,16 +111,27 @@ public class AdministracionIdentidadService {
      * pending (no mail or activation-token infrastructure approved); the account cannot authenticate until then.
      */
     public Usuario altaDocente(String nombre, String correo) {
+        return altaDocente(nombre, correo, null);
+    }
+
+    @Value("${prisaly.qa.alta-docente-con-password:false}")
+    private boolean admitePasswordDePrueba;
+
+    public Usuario altaDocente(String nombre, String correo, String password) {
         UUID admin = exigirAdministrador();
+        if (password != null && !admitePasswordDePrueba) {
+            throw new IdentityDomainException("VALIDATION_ERROR", "La contraseña inicial requiere el entorno de práctica");
+        }
         if (rolDocente.isEmpty()) {
             throw new IdentityDomainException(CODE_TEACHER_ROLE_NOT_CONFIGURED, "Teacher role is not configured");
         }
         if (roles.buscarPorNombre(rolDocente).isEmpty()) {
             throw new IdentityDomainException(CODE_TEACHER_ROLE_NOT_CONFIGURED, "Configured teacher role does not exist");
         }
-        Usuario creado = catalogo.registrarSinCredencial(nombre, correo, rolDocente);
-        auditoria.info("AUDITORIA_IDENTIDAD accion=ALTA_DOCENTE usuario={} administrador={} credencial=PENDIENTE_ENTREGA",
-                creado.getIdUsuario(), admin);
+        Usuario creado = password == null ? catalogo.registrarSinCredencial(nombre, correo, rolDocente)
+                : catalogo.registerUser(nombre, correo, password, rolDocente);
+        auditoria.info("AUDITORIA_IDENTIDAD accion=ALTA_DOCENTE usuario={} administrador={} credencial={}",
+                creado.getIdUsuario(), admin, password == null ? "PENDIENTE_ENTREGA" : "INICIAL_QA");
         return creado;
     }
 }

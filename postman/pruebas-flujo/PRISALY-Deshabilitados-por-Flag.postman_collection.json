@@ -1,0 +1,377 @@
+{
+  "info": {
+    "name": "PRISALY — Deshabilitados por Flag (M3/M5/M6/M7)",
+    "description": "Pasos que hoy no tienen ruta activa porque su flag está en false (candidatos no aprobados). Asertan el código real del estado apagado (404 sin bean, 401 en rutas registradas que exigen sesión de estudiante, 405 en GET /v1/casos porque solo existe POST). No cambiar los flags para que pasen. Contraseñas/tokens no aplican a estos pasos (solo baseUrl).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01-m3-listado",
+      "item": [
+        {
+          "name": "DH-01 | Listado de casos deshabilitado (GET /v1/casos)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/casos",
+            "description": "GET /v1/casos no se publica: CasoListadoController condicionado a prisaly.m3.listado.enabled=false; solo queda POST /v1/casos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405\", function () { pm.response.to.have.status(405); });",
+                  "pm.test(\"motivo: solo existe POST /v1/casos (CasoListadoController desregistrado por flag)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02-m5-participacion",
+      "item": [
+        {
+          "name": "DH-02 | Inicio de intento deshabilitado",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/intentos",
+            "description": "prisaly.m5.inicio-finalizacion.publicacion.enabled=false (IntentosM5Controlador condicionado)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-03 | Finalizar intento deshabilitado",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/finalizar",
+            "description": "Mismo flag de publicación de M5; sin publicar → 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-04 | Consultar intento sin sesión de estudiante",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "GET /v1/estudiantes/intentos/{id} está registrado (DC-DD02-01) pero exige sesión de estudiante; sin token → 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"motivo: ruta registrada pero exige sesión de estudiante (sin token → 401)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-05 | Guardar respuesta sin sesión de estudiante",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/respuestas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "PUT de respuesta registrado pero exige sesión de estudiante.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idOpcionSeleccionada\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n  \"revisionEsperada\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"motivo: ruta registrada pero exige sesión de estudiante (sin token → 401)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-06 | Contenido del intento sin sesión de estudiante",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/contenido",
+            "description": "ContenidoIntentoEstudianteControlador registrado; exige sesión de estudiante."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"motivo: ruta registrada pero exige sesión de estudiante (sin token → 401)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-07 | Fases del intento deshabilitadas (fases.http)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/fase",
+            "description": "prisaly.m5.exploracion.fases.http.enabled=false → FasesIntentoEstudianteControlador no registrado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03-m6-evaluacion",
+      "item": [
+        {
+          "name": "DH-08 | Evaluar intento deshabilitado (evaluacion)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "prisaly.m6.evaluacion.enabled=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-09 | Consultar calificación docente deshabilitada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "prisaly.m6.evaluacion.enabled=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-10 | Liberar calificación deshabilitada (liberacion)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/liberacion",
+            "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-11 | Calificación del estudiante deshabilitada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/calificacion",
+            "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-12 | Retroalimentación docente deshabilitada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/docente/participaciones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/retroalimentacion",
+            "description": "prisaly.m6.retroalimentacion.enabled=false (DD-12).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Retroalimentación de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04-m7-notificaciones",
+      "item": [
+        {
+          "name": "DH-13 | Reporte de participación deshabilitado (reportes)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/docente/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reporte-participacion",
+            "description": "prisaly.m7.reportes.participacion.enabled=false (ReporteParticipacionController condicionado)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"motivo: flag OFF → no hay bean ni ruta (404)\", function () { pm.expect(true).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
