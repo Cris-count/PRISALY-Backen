@@ -87,3 +87,18 @@ No se acredita interacción manual. Una persona debe comprobar en http://localho
 4. Leer el diálogo publicado completo y terminar la conversación (animación «idle» y cámara liberada).
 5. Desconectar y «Reconectar y recuperar recorrido».
 6. Volver al portal → «Finalizar investigación» → confirmar → cuestionario.
+
+## 8. DC-DIA-CIERRE-06 · Incidencia «La sesión todavía no está abierta» y actividad para la prueba manual
+
+**Diagnóstico** (antes de tocar la interfaz; reproducido con `estudiante.demo`):
+- Las sesiones siguen `EnCurso` después de `finPrevisto` por diseño. M4 solo las cierra el docente o el cierre automático DD-01 (`PRISALY_M4_CIERRE_AUTOMATICO_ENABLED`, apagado en este QA; margen P1D).
+- Iniciar fuera de horario → **HTTP 403 `INICIO_NO_AUTORIZADO`** («El estudiante no cumple las condiciones para iniciar el intento»), según RF-22 (`LimiteTemporalDesdeM4`: solo mientras `ahora < finPrevisto`).
+- Caso ya hecho → 409 `REPETICION_NO_HABILITADA`. Intento previo → 200 «reanudado».
+- El portal decide «Abierta» y el botón solo con `estadoSesion`, sin mirar `finPrevisto`. Traduce ese 403 como «La sesión todavía no está abierta por tu docente», un texto engañoso cuando el periodo ya terminó.
+- No se cambió ninguna regla ni fecha.
+
+**Actividad preparada** (`mundo24/actividad_prueba_manual.py`, endpoints oficiales de administrador, docente y estudiante; sin SQL):
+- Estudiante nuevo `estudiante.manual01@prisaly.test`, con 1 convocatoria.
+- Caso «Prueba manual MUNDO-24: herida en urgencias» (`093c5706…`), Hospital + Comisaría con médico + oficial; guion v1 `8ad57ac4…`.
+- Sesión `79a8e35b…`: 2026-11-30 20:54 → 2026-12-01 04:53 (hora local), abierta.
+- Intento `ecab54f2…` iniciado para comprobarlo: `EXPLORACION`, P1 igual a la publicación, límite 04:44.
