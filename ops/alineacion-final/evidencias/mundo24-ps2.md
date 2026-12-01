@@ -42,3 +42,48 @@ En cada paso el visor ofreció solo el edificio y el personaje del caso: el reco
 - **Mitigación sin recompilar:** arrancar con `-d3d11` (`mundo24/Iniciar-MUNDO-24-Wilbur.ps1 -Rhi d3d11`). Con D3D11 la regresión completa y la reconexión pasaron sin errores.
 - **Aviso de Visual C++ Redistributable 14.42 (< 14.50).** Abre un cuadro modal «Warning» que detiene el arranque hasta cerrarlo. Instalar `Engine\Extras\Redist\en-us\vc_redist.x64.exe` requiere administrador.
 - **Regla académica, sin cambios:** un estudiante no puede repetir el mismo caso (`409 REPETICION_NO_HABILITADA`). Por eso A usa a dc106 y B y C usan a demo.
+
+## 4. Regresión original A → B → A → C (DC-DIA-INTEGRACION-05)
+
+Casos del contrato creados con la API oficial del docente (`mundo24/contrato_abac.py`, `contrato-abac-publicaciones.json`); estudiante `estudiante.demo`, que no había hecho ninguno: un caso nuevo por paso y, en el regreso, el mismo intento A reanudado. Sin cambios de reglas. Un solo conjunto de binarios Unreal durante toda la prueba (`binarios-unreal-sha256.txt`), una sola instancia (editor, D3D11). Para medir la contaminación con el criterio más estricto se conversó siempre con el **mismo NPC** (`hosp-npc-doctor`).
+
+| Paso | Edificios / NPC activos (Unreal) | Huella `caso.configurar` | Contexto | Publicación narrativa (idGuion · hashDefinicion) | Diálogo del médico mostrado |
+|---|---|---|---|---|---|
+| A | hospital + policia / hosp-npc-doctor + pol-npc-oficial | `dfcd097048fa6419…` | `cv-bc1130db…` | `56262970…` · `e5662436…` | «Dra. Ana Mora: A · El paciente ingresó con un corte limpio en la mano izquierda.» |
+| B | fiscalia + hospital / fis-npc-fiscal + hosp-npc-doctor | `6c78b55d65f9c17c…` | `cv-b3a78502…` | `d809cd86…` · `53189bb4…` | «Dr. Luis Vega: B · Las lesiones son compatibles con una caída desde la escalera.» |
+| A (regreso) | hospital + policia / hosp-npc-doctor + pol-npc-oficial | `dfcd097048fa6419…` | `cv-7875d915…` | `56262970…` · `e5662436…` (misma) | «Dra. Ana Mora: A · El paciente ingresó…» (sin rastro de B) |
+| C | hospital + policia / hosp-npc-doctor + pol-npc-oficial | `dfcd097048fa6419…` | `cv-598cecbf…` | `541d09d0…` · `1005f2aa…` | «Dra. Inés Paz: C · La paciente llegó acompañada y con miedo de hablar.» |
+
+- **Huellas visuales A/C:** idénticas (`dfcd097048fa6419b906964eba95cb2ad494801ff3059fba1f4984861eed63aa`). B difiere (`6c78b55d…`). La huella solo depende de la versión del catálogo, los edificios y los NPC (`derivarCasoConfigurar`).
+- **Publicaciones A/C:** distintas en `idGuion`, `hashDefinicion`, nombres y textos. Cada intento abre su propio contexto visual (`cv-…`), así que la misma escena no reutiliza el estado narrativo de otro intento.
+- `WaitForGPU`: 0. Registros: `contrato-abac-unreal-extracto.log` y `contrato-abac-puente.jsonl` (88 eventos); capturas `contrato-1-A.jpg` … `contrato-4-C.jpg`.
+
+## 5. Arranque reproducible desde una sesión nueva
+
+1. `Detener-PRISALY-MUNDO24.ps1 -IncluirDocker` dejó los puertos 8898, 8899 y 18375 libres, sin Unreal y sin contenedores del QA en marcha; dc105 no se tocó.
+2. `Iniciar-PRISALY-MUNDO24.ps1` se lanzó en un `powershell.exe` nuevo, sin perfil y oculto, y levantó PostgreSQL, Mailpit, Backend y Frontend (sanos), Wilbur en 127.0.0.1 y Unreal (D3D11). El cuadro del VC++ se cerró solo.
+3. El proceso del lanzador terminó. Unreal (padre ya inexistente: creado por WMI) y Wilbur (padre `cmd.exe` creado por WMI) siguieron en marcha y sirvieron toda la regresión del apartado 4.
+4. Puertos de señalización solo en `127.0.0.1` (`senalizacion-puertos.txt`).
+
+## 6. Paquete autónomo
+
+Recuperado de `Saved\StagedBuilds\Windows` (salida `-stage` del empaquetado `b79df26`), con la fase de archivo completada sin recompilar (`paquete-b79df26-VERSION.txt`). Arrancado con `Iniciar-PRISALY-MUNDO24.ps1 -Paquete …`:
+- Arranque en unos 6 s.
+- Esquemas cargados desde `MUNDO-24-Win64-b79df26/Windows/protocolo/esquemas/v1`.
+- Misma huella `dfcd0970…` para el caso C.
+- El médico presenta el diálogo C exacto.
+- Sin aviso de VC++ ni `WaitForGPU` (`paquete-b79df26-unreal-extracto.log`).
+
+## 7. Validación manual (persona física): PENDIENTE
+
+Todo lo anterior es **automatizado**, desde el navegador integrado controlado por el asistente:
+- Clics y pulsaciones de E y Enter del navegador.
+- W mantenida mediante `keydown`/`keyup` despachados en la página, por la entrada oficial de Pixel Streaming.
+
+No se acredita interacción manual. Una persona debe comprobar en http://localhost:18375, con el teclado y el ratón físicos:
+1. Mover el avatar (WASD, clic, girar la cámara con el botón derecho).
+2. Entrar y salir de un edificio (E y salida por la puerta).
+3. Activar al personaje (E) y ver la cámara de conversación y la animación «hablar».
+4. Leer el diálogo publicado completo y terminar la conversación (animación «idle» y cámara liberada).
+5. Desconectar y «Reconectar y recuperar recorrido».
+6. Volver al portal → «Finalizar investigación» → confirmar → cuestionario.

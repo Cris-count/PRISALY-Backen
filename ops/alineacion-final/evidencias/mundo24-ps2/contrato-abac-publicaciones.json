@@ -1,0 +1,50 @@
+[
+ {
+  "contrato": "A",
+  "caso": "0c54b7e1-d0f9-4fed-bb72-4c60bcf9eba5",
+  "sesion": "29319917-955a-4bc9-98ea-9f59b180044a",
+  "idGuion": "56262970-0a6a-45cb-bf96-990c1a1aa119",
+  "version": 1,
+  "hashDefinicion": "e5662436f28cc8e83d88d6656eef42656076ff5bc6d5a61a038cf7233b1b2d7d",
+  "edificios": [
+   "edificio:comisaria",
+   "edificio:hospital"
+  ],
+  "npcs": [
+   "npc:hosp-npc-doctor",
+   "npc:pol-npc-oficial"
+  ]
+ },
+ {
+  "contrato": "B",
+  "caso": "070f5ec6-8cec-45f5-a308-68e17a3a959b",
+  "sesion": "dfbc25e5-8427-4aca-8652-e5b85e5bc980",
+  "idGuion": "d809cd86-c3b5-499f-a638-9d8dbb2b3591",
+  "version": 1,
+  "hashDefinicion": "53189bb43b6a3d8261ea29de384c550da3a04b08d30aa151db8f97321cef71a8",
+  "edificios": [
+   "edificio:fiscalia",
+   "edificio:hospital"
+  ],
+  "npcs": [
+   "npc:fis-npc-fiscal",
+   "npc:hosp-npc-doctor"
+  ]
+ },
+ {
+  "contrato": "C",
+  "caso": "5e490317-8dda-4bc7-8976-ed98c7083464",
+  "sesion": "82abbc33-7962-484d-b0ec-2a295001f54d",
+  "idGuion": "541d09d0-e5da-46c9-9952-f2461b49f2d9",
+  "version": 1,
+  "hashDefinicion": "1005f2aa775cfe94d5e7073f1e037858b197394370ae30c89f6b41e86c26912e",
+  "edificios": [
+   "edificio:comisaria",
+   "edificio:hospital"
+  ],
+  "npcs": [
+   "npc:hosp-npc-doctor",
+   "npc:pol-npc-oficial"
+  ]
+ }
+]

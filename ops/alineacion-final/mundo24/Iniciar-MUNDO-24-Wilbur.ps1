@@ -1,4 +1,4 @@
-# DC-DIA-INTEGRACION-04 · Arranca MUNDO-24 (b79df26) como streamer Pixel Streaming 2 contra la señalización oficial Wilbur
+﻿# DC-DIA-INTEGRACION-04 · Arranca MUNDO-24 (b79df26) como streamer Pixel Streaming 2 contra la señalización oficial Wilbur
 # UE5.8-0.1.0 (player 8898, streamer 8899). Mismos argumentos que mundo-24\5-Iniciar-MUNDO-24-PS2.ps1; la única diferencia
 # es que Wilbur escucha en 0.0.0.0 (no tiene opción de enlace), así que la comprobación de puertos acepta cualquier dirección.
 # Una sola instancia: se niega si hay otro Unreal de PRISALY en marcha.
