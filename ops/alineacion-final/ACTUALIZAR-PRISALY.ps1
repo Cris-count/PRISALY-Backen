@@ -6,6 +6,16 @@ Uso típico (desde cualquier carpeta):
   ... -SoloPreparar      # descarga, verifica SHA, crea worktrees y construye imágenes; no arranca
   ... -Detener           # detiene el proyecto (sin borrar volúmenes)
 
+Modo local (DC-ORGANIZACION-LOCAL-02), para trabajar sobre los dos repositorios principales sin crear copias:
+  ... -ModoLocal [-RamaLocal develop]   # usa -Backend/-Front tal cual: verifica rama y commits, actualiza por fast-forward,
+                                        # construye desde esos repositorios (sin worktrees) y etiqueta las imágenes por HEAD
+  ... -ModoLocal -RestaurarDesde <copia> # solo en un volumen NUEVO (nunca sobre una base existente):
+                                        #   *.tar.gz de pg_basebackup -Ft -z -X fetch: copia física, catálogo idéntico (recomendada)
+                                        #   *.dump de pg_dump -Fc: copia lógica. Restaura datos, pero PostgreSQL reescribe el texto de
+                                        #   algunos CHECK y el guard de esquema M4 la rechaza al arrancar el Backend.
+                                        # Con copia física, secretos\postgres-password debe ser la contraseña de la base de origen.
+  ... -ModoLocal -Rollback              # vuelve a arrancar las imágenes de la ejecución anterior (estado-anterior.json)
+
 Garantías:
   - No cambia ni reinicia las ramas de trabajo: usa worktrees separados en modo detached sobre los SHA del manifiesto.
   - Se detiene si hay cambios locales sin confirmar en los repositorios indicados.
@@ -25,7 +35,11 @@ param(
   [switch]$Reconstruir,
   [int]$PuertoWeb = 18175,
   [int]$PuertoMailpit = 18030,
-  [int]$PuertoSmtp = 11030
+  [int]$PuertoSmtp = 11030,
+  [switch]$ModoLocal,
+  [string]$RamaLocal = 'develop',
+  [string]$RestaurarDesde,
+  [switch]$Rollback
 )
 # Continue: en PowerShell 5.1 el stderr de git/docker (progreso) no debe abortar; cada llamada nativa comprueba $LASTEXITCODE.
 $ErrorActionPreference = 'Continue'
@@ -51,6 +65,50 @@ if ($Detener) {
   'Servicios detenidos. Volúmenes y datos conservados.'; exit 0
 }
 
+if ($Rollback) {
+  $anterior = Join-Path $Ejecucion 'estado-anterior.json'
+  if (-not (Test-Path $anterior)) { Alto "No hay estado anterior registrado en $anterior." }
+  $prev = Get-Content $anterior -Raw | ConvertFrom-Json
+  foreach ($img in "prisaly-alineacion-backend:$($prev.backend)", "prisaly-alineacion-frontend:$($prev.frontend)") {
+    docker image inspect $img *> $null; if ($LASTEXITCODE -ne 0) { Alto "La imagen $img ya no existe; no se puede volver atrás." }
+  }
+  $envFile = Join-Path $Ejecucion '.env'
+  @("WEB_PORT=$PuertoWeb", "MAILPIT_PORT=$PuertoMailpit", "SMTP_PORT=$PuertoSmtp", "PRISALY_BACKEND_SHA=$($prev.backend)", "PRISALY_FRONTEND_SHA=$($prev.frontend)") | Set-Content -Encoding ascii $envFile
+  docker compose -p $Proyecto --project-directory $Ejecucion -f (Join-Path $Ejecucion 'compose.yaml') --env-file $envFile up -d --wait backend frontend
+  if ($LASTEXITCODE -ne 0) { Alto 'El rollback no dejó los servicios saludables.' }
+  "Rollback aplicado: Backend $($prev.backend), Frontend $($prev.frontend). Datos y volúmenes sin cambios."; exit 0
+}
+
+if ($ModoLocal) {
+  Paso "Modo local sobre $RamaLocal (sin worktrees)"
+  foreach ($r in $Backend, $Front) {
+    $actual = Invoke-GitP $r branch --show-current
+    if ($actual -ne $RamaLocal) { Alto "$r está en '$actual'. Cambia tú a '$RamaLocal' (git switch $RamaLocal); el script no cambia de rama." }
+    $cambios = & git.exe -C $r status --porcelain --untracked-files=no
+    if ($cambios) { "AVISO $r tiene cambios locales que se conservan: $(($cambios | ForEach-Object { $_.Substring(3) }) -join ', ')" }
+    Invoke-GitP $r fetch --prune origin $RamaLocal | Out-Null
+    $antes = Invoke-GitP $r rev-parse --short HEAD
+    # merge --ff-only: nunca crea merges ni pisa cambios locales (git se niega si chocan con la actualización).
+    & git.exe -C $r merge --ff-only "origin/$RamaLocal" 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Alto "$r no puede avanzar por fast-forward hasta origin/$RamaLocal (rama divergente o cambios locales en archivos actualizados)." }
+    "$r : $RamaLocal $antes -> $(Invoke-GitP $r rev-parse --short HEAD) (= origin/$RamaLocal)"
+  }
+  $m = Get-Content (Join-Path $Backend 'ops\alineacion-final\PRISALY-INTEGRACION-MANIFEST.json') -Raw -Encoding utf8 | ConvertFrom-Json
+  foreach ($p in @(@($Backend, $m.backend.shaCodigo, 'Backend'), @($Front, $m.frontend.shaCodigo, 'Frontend'))) {
+    & git.exe -C $p[0] merge-base --is-ancestor $p[1] HEAD
+    if ($LASTEXITCODE -ne 0) { Alto "$($p[2]): HEAD no contiene el SHA validado del manifiesto $($p[1])." }
+  }
+  'HEAD de ambos repositorios contiene los SHA validados del manifiesto.'
+  $sufijo = { param($r) if (& git.exe -C $r status --porcelain --untracked-files=no) { '-mod' } else { '' } }
+  $shaBack = (Invoke-GitP $Backend rev-parse HEAD) + (& $sufijo $Backend)
+  $shaFront = (Invoke-GitP $Front rev-parse HEAD) + (& $sufijo $Front)
+  $wtB = $Backend; $wtF = $Front; $ops = Join-Path $Ejecucion 'ops'
+  New-Item -ItemType Directory -Force $Ejecucion | Out-Null
+  if (Test-Path $ops) { Remove-Item $ops -Recurse -Force }
+  Copy-Item (Join-Path $Backend 'ops\alineacion-final') $ops -Recurse
+  Copy-Item (Join-Path $ops 'compose.yaml') (Join-Path $Ejecucion 'compose.yaml') -Force
+  Copy-Item (Join-Path $ops 'compose.bootstrap.yaml') (Join-Path $Ejecucion 'compose.bootstrap.yaml') -Force
+} else {
 # 2-3. Estado Git: no continuar con cambios que puedan perderse
 Paso 'Estado Git'
 foreach ($r in $Backend, $Front) {
@@ -100,6 +158,7 @@ Move-Item (Join-Path $tmp 'ops\alineacion-final') $ops
 Remove-Item $tmp, $tar -Recurse -Force
 Copy-Item (Join-Path $ops 'compose.yaml') (Join-Path $Ejecucion 'compose.yaml') -Force
 Copy-Item (Join-Path $ops 'compose.bootstrap.yaml') (Join-Path $Ejecucion 'compose.bootstrap.yaml') -Force
+}
 
 # 7. Dependencias
 Paso 'Dependencias'
@@ -121,6 +180,11 @@ Secreto 'admin-bootstrap' (Aleatorio 24)
 if (-not (Test-Path (Join-Path $sec 'qa-admin.txt'))) { Copy-Item (Join-Path $sec 'admin-bootstrap') (Join-Path $sec 'qa-admin.txt') }
 Secreto 'qa-docente.txt' ''
 $envFile = Join-Path $Ejecucion '.env'
+if ($ModoLocal -and (Test-Path $envFile)) {
+  # Guarda las imágenes de la ejecución actual para poder volver atrás con -Rollback.
+  $previo = @{}; Get-Content $envFile | ForEach-Object { if ($_ -match '^PRISALY_(BACKEND|FRONTEND)_SHA=(.+)$') { $previo[$Matches[1].ToLower()] = $Matches[2] } }
+  if ($previo.backend -and ($previo.backend -ne $shaBack -or $previo.frontend -ne $shaFront)) { $previo | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $Ejecucion 'estado-anterior.json') }
+}
 @("WEB_PORT=$PuertoWeb", "MAILPIT_PORT=$PuertoMailpit", "SMTP_PORT=$PuertoSmtp", "PRISALY_BACKEND_SHA=$shaBack", "PRISALY_FRONTEND_SHA=$shaFront") | Set-Content -Encoding ascii $envFile
 "Secretos en $sec (generados solo si faltaban)."
 
@@ -129,7 +193,7 @@ Paso 'Imágenes'
 $imgB = "prisaly-alineacion-backend:$shaBack"; $imgF = "prisaly-alineacion-frontend:$shaFront"
 $ctx = Join-Path $ops '.build'
 docker image inspect $imgB *> $null
-if ($LASTEXITCODE -ne 0 -or $Reconstruir) {
+if ($LASTEXITCODE -ne 0 -or $Reconstruir -or $shaBack.EndsWith('-mod')) {
   Push-Location $wtB
   try { & .\mvnw.cmd -q -DskipTests package; if ($LASTEXITCODE -ne 0) { Alto 'Falló la compilación Maven del Backend.' } } finally { Pop-Location }
   $jar = Get-ChildItem (Join-Path $wtB 'app\target') -Filter 'app-*.jar' | Where-Object { $_.Name -notmatch 'plain|sources' } | Select-Object -First 1
@@ -140,7 +204,7 @@ if ($LASTEXITCODE -ne 0 -or $Reconstruir) {
   if ($LASTEXITCODE -ne 0) { Alto 'Falló la imagen del Backend.' }
 } else { "Reutilizada $imgB" }
 docker image inspect $imgF *> $null
-if ($LASTEXITCODE -ne 0 -or $Reconstruir) {
+if ($LASTEXITCODE -ne 0 -or $Reconstruir -or $shaFront.EndsWith('-mod')) {
   Push-Location $wtF
   try {
     if (-not (Test-Path 'node_modules')) { & npm ci --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { Alto 'npm ci falló.' } }
@@ -160,7 +224,29 @@ $dc = @('compose', '-p', $Proyecto, '--project-directory', $Ejecucion, '--env-fi
 $volumen = "${Proyecto}_pg_data"
 docker volume inspect $volumen *> $null
 $baseNueva = ($LASTEXITCODE -ne 0)
+if ($RestaurarDesde -and -not $baseNueva) { Alto "-RestaurarDesde solo se admite sobre un volumen nuevo; $volumen ya existe y no se toca." }
+$fisica = $RestaurarDesde -and $RestaurarDesde.EndsWith('.tar.gz')
+if ($fisica) {
+  if (-not (Test-Path $RestaurarDesde)) { Alto "No existe la copia $RestaurarDesde." }
+  Paso "Restauración física de $(Split-Path $RestaurarDesde -Leaf) en el volumen nuevo $volumen"
+  docker @dc create postgres | Out-Null; if ($LASTEXITCODE -ne 0) { Alto 'No se pudo crear el volumen de PostgreSQL.' }
+  $dir = Split-Path (Resolve-Path $RestaurarDesde) -Parent; $archivo = Split-Path $RestaurarDesde -Leaf
+  docker run --rm -v "${volumen}:/var/lib/postgresql/data" -v "${dir}:/copia:ro" --entrypoint sh postgres:16.15 -c "test `$(ls -A /var/lib/postgresql/data | wc -l) -eq 0 && tar -xzf /copia/$archivo -C /var/lib/postgresql/data && chown -R postgres:postgres /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data"
+  if ($LASTEXITCODE -ne 0) { Alto 'La restauración física falló (o el volumen no estaba vacío); el volumen queda para inspección.' }
+  $baseNueva = $false
+  'Copia física extraída en el volumen nuevo.'
+}
 docker @dc up -d --wait postgres mailpit; if ($LASTEXITCODE -ne 0) { Alto 'PostgreSQL o Mailpit no arrancaron.' }
+if ($RestaurarDesde -and -not $fisica) {
+  if (-not (Test-Path $RestaurarDesde)) { Alto "No existe el volcado $RestaurarDesde." }
+  Paso "Restauración de $(Split-Path $RestaurarDesde -Leaf) en el volumen nuevo $volumen"
+  docker @dc cp $RestaurarDesde 'postgres:/tmp/restaurar.dump' | Out-Null
+  docker @dc exec -T postgres pg_restore --exit-on-error --no-owner -U $m.postgres.usuario -d $m.postgres.baseDatos /tmp/restaurar.dump
+  if ($LASTEXITCODE -ne 0) { Alto 'pg_restore falló; el volumen queda para inspección (no se borra).' }
+  docker @dc exec -T postgres rm -f /tmp/restaurar.dump | Out-Null
+  $baseNueva = $false
+  'Restauración completada.'
+}
 if (-not $baseNueva) {
   $psql = @('exec', '-T', 'postgres', 'psql', '-U', $m.postgres.usuario, '-d', $m.postgres.baseDatos, '-At', '-c')
   $hay = ((docker @dc @psql "select to_regclass('public.flyway_schema_history') is not null") | Out-String).Trim()
@@ -206,4 +292,5 @@ Paso 'Listo'
 "Mailpit: http://localhost:$PuertoMailpit"
 "API:     http://localhost:$PuertoWeb/api/health"
 "Detener: powershell -File `"$PSCommandPath`" -Backend `"$Backend`" -Front `"$Front`" -Detener"
+if ($ModoLocal -and (Test-Path (Join-Path $Ejecucion 'estado-anterior.json'))) { "Volver a la versión anterior: añade -ModoLocal -Rollback (mismos -Proyecto/-Ejecucion)." }
 if ($baseNueva) { 'Administrador QA: administrador.dc106@prisaly.test (botón «Administrador QA»). Docente y estudiantes: crearlos desde el panel de administración (ver HANDOFF-NICOLAS.md).' }
