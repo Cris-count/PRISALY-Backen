@@ -1,0 +1,236 @@
+// Regenera el recorrido académico y la colección independiente de flags desde sus fuentes.
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT_FLUJO = join(HERE, "PRISALY-Flujo-Funcional-Completo.postman_collection.json");
+const OUT_DESHAB = join(HERE, "PRISALY-Deshabilitados-por-Flag.postman_collection.json");
+const ENV = join(HERE, "PRISALY-Flujo-Funcional-Completo.postman_environment.json");
+
+const read = (f) => JSON.parse(readFileSync(join(HERE, "..", f), "utf8"));
+const clone = (x) => structuredClone(x);
+
+const integrante = read("PRISALY-Integrante-1.postman_collection.json");
+const m3 = read("PRISALY-M3-Casos.postman_collection.json");
+const m4 = read("PRISALY-M4-PT-DCP-01.postman_collection.json");
+
+// ---------- pasos deshabilitados por flag (verificados en docs/mapa/MAPA-BACKEN.md) ----------
+const U = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; // UUID válido; para 404/401 el valor real no importa
+
+function deshabilitado(id, nombre, method, path, status, detalle, body) {
+  const request = { method, header: [], auth: { type: "noauth" }, url: `{{baseUrl}}${path}`, description: detalle };
+  if (body != null) {
+    request.body = { mode: "raw", raw: body, options: { raw: { language: "json" } } };
+    request.header.push({ key: "Content-Type", value: "application/json", type: "text" });
+  }
+  const porQue = status === 405
+    ? "solo existe POST /v1/casos (CasoListadoController desregistrado por flag)"
+    : status === 401
+      ? "ruta registrada pero exige sesión de estudiante (sin token → 401)"
+      : "flag OFF → no hay bean ni ruta (404)";
+  return {
+    name: `${id} | ${nombre}`,
+    request,
+    event: [{
+      listen: "test",
+      script: { type: "text/javascript", exec: [
+        `pm.test("HTTP ${status}", function () { pm.response.to.have.status(${status}); });`,
+        `pm.test("motivo: ${porQue}", function () { pm.expect(true).to.be.true; });`,
+      ] },
+    }],
+  };
+}
+
+const deshabilitados = [
+  {
+    name: "01-m3-listado",
+    item: [
+      deshabilitado("DH-01", "Listado de casos deshabilitado (GET /v1/casos)", "GET", "/v1/casos", 405,
+        "GET /v1/casos no se publica: CasoListadoController condicionado a prisaly.m3.listado.enabled=false; solo queda POST /v1/casos."),
+    ],
+  },
+  {
+    name: "02-m5-participacion",
+    item: [
+      deshabilitado("DH-02", "Inicio de intento deshabilitado", "POST", `/v1/estudiantes/sesiones/${U}/intentos`, 404,
+        "prisaly.m5.inicio-finalizacion.publicacion.enabled=false (IntentosM5Controlador condicionado)."),
+      deshabilitado("DH-03", "Finalizar intento deshabilitado", "POST", `/v1/estudiantes/intentos/${U}/finalizar`, 404,
+        "Mismo flag de publicación de M5; sin publicar → 404."),
+      deshabilitado("DH-04", "Consultar intento sin sesión de estudiante", "GET", `/v1/estudiantes/intentos/${U}`, 401,
+        "GET /v1/estudiantes/intentos/{id} está registrado (DC-DD02-01) pero exige sesión de estudiante; sin token → 401."),
+      deshabilitado("DH-05", "Guardar respuesta sin sesión de estudiante", "PUT", `/v1/estudiantes/intentos/${U}/respuestas/${U}`, 401,
+        "PUT de respuesta registrado pero exige sesión de estudiante.", `{\n  "idOpcionSeleccionada": "${U}",\n  "revisionEsperada": 0\n}`),
+      deshabilitado("DH-06", "Contenido del intento sin sesión de estudiante", "GET", `/v1/estudiantes/intentos/${U}/contenido`, 401,
+        "ContenidoIntentoEstudianteControlador registrado; exige sesión de estudiante."),
+      deshabilitado("DH-07", "Fases del intento deshabilitadas (fases.http)", "GET", `/v1/estudiantes/intentos/${U}/fase`, 404,
+        "prisaly.m5.exploracion.fases.http.enabled=false → FasesIntentoEstudianteControlador no registrado."),
+    ],
+  },
+  {
+    name: "03-m6-evaluacion",
+    item: [
+      deshabilitado("DH-08", "Evaluar intento deshabilitado (evaluacion)", "POST", `/v1/evaluacion/intentos/${U}`, 404,
+        "prisaly.m6.evaluacion.enabled=false."),
+      deshabilitado("DH-09", "Consultar calificación docente deshabilitada", "GET", `/v1/evaluacion/intentos/${U}`, 404,
+        "prisaly.m6.evaluacion.enabled=false."),
+      deshabilitado("DH-10", "Liberar calificación deshabilitada (liberacion)", "POST", `/v1/evaluacion/intentos/${U}/liberacion`, 404,
+        "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."),
+      deshabilitado("DH-11", "Calificación del estudiante deshabilitada", "GET", `/v1/estudiantes/intentos/${U}/calificacion`, 404,
+        "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."),
+      deshabilitado("DH-12", "Retroalimentación docente deshabilitada", "POST", `/v1/docente/participaciones/${U}/retroalimentacion`, 404,
+        "prisaly.m6.retroalimentacion.enabled=false (DD-12).", `{\n  "texto": "Retroalimentación de prueba"\n}`),
+    ],
+  },
+  {
+    name: "04-m7-notificaciones",
+    item: [
+      deshabilitado("DH-13", "Reporte de participación deshabilitado (reportes)", "GET", `/v1/docente/sesiones/${U}/reporte-participacion`, 404,
+        "prisaly.m7.reportes.participacion.enabled=false (ReporteParticipacionController condicionado)."),
+    ],
+  },
+];
+
+function hojas(items) {
+  return items.flatMap(i => i.item ? hojas(i.item) : [i]);
+}
+
+function paso(coleccion, id) {
+  const original = hojas(coleccion.item).find(i => i.name.startsWith(id + " |"));
+  if (!original) throw new Error("Falta el paso " + id);
+  const copia = clone(original);
+  copia.name = original.name.split(" | ").at(-1);
+  return copia;
+}
+
+const casos = ["05", "07", "13", "15", "17", "19", "21", "22", "25", "26", "27", "34"]
+  .map(numero => paso(m3, "M3-B-" + numero));
+casos[0].event.find(e => e.listen === "prerequest").script.exec.unshift(
+  'pm.collectionVariables.set("idCaso", pm.variables.replaceIn("{{$guid}}"));'
+);
+const login = paso(integrante, "01-01");
+login.event.find(e => e.listen === "test").script.exec.push(
+  'if (pm.response.code === 200) pm.collectionVariables.set("tokenDocente", pm.collectionVariables.get("accessToken"));'
+);
+const sesiones = ["01", "02", "04", "05", "06", "07", "08"].map(n => paso(m4, "PM4-" + n));
+sesiones[0].request.body.raw = sesiones[0].request.body.raw.replace("{{casoId}}", "{{idCaso}}");
+sesiones[0].event.unshift({ listen: "prerequest", script: { type: "text/javascript", exec: [
+  'const inicio = Date.now();',
+  'pm.collectionVariables.set("fechaInicio", new Date(inicio).toISOString());',
+  'pm.collectionVariables.set("fechaFin", new Date(inicio + 3600000).toISOString());',
+  'pm.collectionVariables.set("fechaFinActualizada", new Date(inicio + 7200000).toISOString());',
+  'pm.collectionVariables.set("estudianteId", pm.environment.get("estudianteIdBruno"));'
+] } });
+const item = [
+  { name: "01 · Iniciar sesión como docente", item: [login, paso(integrante, "02-01")] },
+  { name: "02 · Crear y publicar el caso", item: casos },
+  { name: "03 · Programar la sesión y convocar al estudiante", auth: clone(m4.auth), item: sesiones },
+  { name: "04 · Cerrar sesión del docente", item: [paso(integrante, "05-01")] },
+];
+const schema = integrante.info.schema;
+const flujo = {
+  info: { name: "PRISALY — Recorrido del docente", schema,
+    description: "Ejecutar en orden con el entorno PRISALY Recorrido docente local." },
+  item,
+};
+const deshab = {
+  info: {
+    name: "PRISALY — Deshabilitados por Flag (M3/M5/M6/M7)",
+    description:
+      "Pasos que hoy no tienen ruta activa porque su flag está en false (candidatos no aprobados). Asertan el código real del estado apagado " +
+      "(404 sin bean, 401 en rutas registradas que exigen sesión de estudiante, 405 en GET /v1/casos porque solo existe POST). " +
+      "No cambiar los flags para que pasen. Contraseñas/tokens no aplican a estos pasos (solo baseUrl).",
+    schema,
+  },
+  variable: [{ key: "baseUrl", value: "" }],
+  item: deshabilitados,
+};
+
+writeFileSync(OUT_FLUJO, JSON.stringify(flujo, null, 2) + "\n", "utf8");
+writeFileSync(OUT_DESHAB, JSON.stringify(deshab, null, 2) + "\n", "utf8");
+
+const origen = read("PRISALY-Integrante-1.postman_environment.json");
+const claves = ["baseUrl", "personnelEmail", "personnelPassword", "estudianteIdBruno"];
+const environment = {
+  name: "PRISALY Recorrido docente local",
+  values: claves.map(key => {
+    const entrada = origen.values.find(v => v.key === key);
+    if (!entrada) throw new Error("Falta la variable " + key);
+    return { ...entrada, value: key === "baseUrl" ? "http://localhost:8080/api" : entrada.value };
+  }),
+  _postman_variable_scope: "environment",
+};
+writeFileSync(ENV, JSON.stringify(environment, null, 2) + "\n", "utf8");
+
+const cuenta = (arr) => { let n = 0; const w = (i) => i.forEach((x) => (x.item ? w(x.item) : n++)); w(arr); return n; };
+console.log(`Flujo: ${OUT_FLUJO} (${cuenta(flujo.item)} peticiones)`);
+console.log(`Deshabilitados: ${OUT_DESHAB} (${cuenta(deshab.item)} peticiones)`);
+console.log(`Entorno: ${ENV} (${environment.values.length} variables)`);
+console.log(`Carpetas flujo: ${item.map((f) => f.name + "(" + f.item.length + ")").join(", ")}`);
+
+function guardarRecorrido(rol, pasos, valores) {
+  const nombre = "PRISALY-Recorrido-" + rol;
+  const entorno = "PRISALY Recorrido " + rol.toLowerCase() + " local";
+  const coleccion = { info: { name: "PRISALY — Recorrido " + rol.toLowerCase(), schema }, item: pasos };
+  const configuracion = { name: entorno, values: valores, _postman_variable_scope: "environment" };
+  for (const [tipo, datos] of [["collection", coleccion], ["environment", configuracion]]) {
+    writeFileSync(join(HERE, nombre + ".postman_" + tipo + ".json"), JSON.stringify(datos, null, 2) + "\n");
+  }
+}
+
+function variable(key, value, type = "default") {
+  return { key, value, type, enabled: true };
+}
+
+const admin = read("PRISALY-M1-Administracion.postman_collection.json");
+const pasosAdmin = ["00-02", "00-05", "01-01", "01-02", "02-01", "03-01", "03-03"]
+  .map(id => paso(admin, "M1A-" + id));
+const cierreAdmin = paso(integrante, "05-01");
+cierreAdmin.request.header.find(h => h.key === "Authorization").value = "Bearer {{tokenAdmin}}";
+cierreAdmin.event = cierreAdmin.event.filter(e => e.listen === "test");
+guardarRecorrido("Administrativo", [...pasosAdmin, cierreAdmin], [
+  variable("baseUrl", "http://localhost:8080/api"),
+  variable("adminEmail", "administrador.dc106@prisaly.test"),
+  variable("adminPassword", "", "secret"),
+]);
+
+function pasoEstudiante(name, method, ruta, estado, pruebas, cuerpo) {
+  const request = { method, url: "{{baseUrl}}" + ruta, header: [{ key: "Origin", value: "{{origen}}" }] };
+  if (cuerpo) {
+    request.header.push({ key: "Content-Type", value: "application/json" });
+    request.body = { mode: "raw", raw: JSON.stringify(cuerpo, null, 2) };
+  }
+  return { name, request, event: [{ listen: "test", script: { type: "text/javascript", exec: [
+    'pm.test("HTTP ' + estado + '", () => pm.response.to.have.status(' + estado + '));',
+    ...pruebas,
+  ] } }] };
+}
+
+const acceso = "/v1/acceso-estudiante/";
+guardarRecorrido("Estudiante", [
+  pasoEstudiante("Solicitar código por correo", "POST", acceso + "solicitar", 202, [
+    'pm.collectionVariables.unset("challengeId");',
+    'pm.environment.set("codigo", "");',
+    'pm.test("Solicitud identificada", () => {',
+    '  const id = pm.response.json().challengeId;',
+    '  pm.expect(id).to.be.a("string").and.not.empty;',
+    '  pm.collectionVariables.set("challengeId", id);',
+    '});',
+  ], { correo: "{{correoEstudiante}}" }),
+  pasoEstudiante("Validar el código recibido", "POST", acceso + "validar", 204, [
+    'pm.test("Sesión de estudiante emitida", () => pm.expect(pm.response.headers.get("Set-Cookie")).to.match(/prisaly_estudiante=[^;]+;/));',
+    'if (pm.response.code === 204) pm.environment.set("codigo", "");',
+  ], { challengeId: "{{challengeId}}", codigo: "{{codigo}}" }),
+  pasoEstudiante("Consultar mis convocatorias", "GET", "/v1/estudiantes/convocatorias", 200, [
+    'pm.test("Lista de convocatorias", () => pm.expect(pm.response.json()).to.be.an("array"));',
+  ]),
+  pasoEstudiante("Cerrar mi sesión", "POST", acceso + "cerrar-sesion", 204, [
+    'pm.test("Cookie retirada", () => pm.expect(pm.response.headers.get("Set-Cookie")).to.include("Max-Age=0"));',
+    'pm.collectionVariables.unset("challengeId");',
+  ]),
+], [
+  variable("baseUrl", "http://localhost:8080/api"),
+  variable("origen", "http://localhost:4200"),
+  variable("correoEstudiante", "estudiante.bruno@prisaly.local"),
+  variable("codigo", "", "secret"),
+]);

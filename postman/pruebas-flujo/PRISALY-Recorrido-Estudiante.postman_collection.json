@@ -1,0 +1,132 @@
+{
+  "info": {
+    "name": "PRISALY — Recorrido estudiante",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Solicitar código por correo",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/acceso-estudiante/solicitar",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origen}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correoEstudiante}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.collectionVariables.unset(\"challengeId\");",
+              "pm.environment.set(\"codigo\", \"\");",
+              "pm.test(\"Solicitud identificada\", () => {",
+              "  const id = pm.response.json().challengeId;",
+              "  pm.expect(id).to.be.a(\"string\").and.not.empty;",
+              "  pm.collectionVariables.set(\"challengeId\", id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validar el código recibido",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/acceso-estudiante/validar",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origen}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"codigo\": \"{{codigo}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Sesión de estudiante emitida\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/prisaly_estudiante=[^;]+;/));",
+              "if (pm.response.code === 204) pm.environment.set(\"codigo\", \"\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar mis convocatorias",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/v1/estudiantes/convocatorias",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origen}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Lista de convocatorias\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cerrar mi sesión",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/v1/acceso-estudiante/cerrar-sesion",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origen}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Cookie retirada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"Max-Age=0\"));",
+              "pm.collectionVariables.unset(\"challengeId\");"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
