@@ -1,0 +1,59 @@
+{
+ "GET /api/v1/casos/{idCaso}/narrativa (respuesta real)": {
+  "idCaso": "74e53cf3-c8b4-49ca-be46-2e0ca2633a73",
+  "borrador": null,
+  "publicado": {
+   "idGuion": "e13e3f39-a5e2-480d-ae58-119604efd5a0",
+   "version": 1,
+   "estado": "Publicado",
+   "hashDefinicion": "b60fce03655bca36f8822503433fe13411e32125a0b87f124442ef3449f286c0",
+   "fechaActualizacion": "2026-11-30T16:14:26.318014Z",
+   "fechaPublicacion": "2026-11-30T16:14:30.473650Z",
+   "definicion": {
+    "inicio": "hospital",
+    "formato": "prisaly-guion-1",
+    "espacios": [
+     {
+      "titulo": "Hospital",
+      "idEspacio": "hospital",
+      "recursoVisual": "edificio:hospital"
+     }
+    ],
+    "personajes": [
+     {
+      "rol": "Médica de guardia",
+      "nombre": "Dra. Rivas",
+      "idPersonaje": "doctor",
+      "recursoVisual": "npc:hosp-npc-doctor",
+      "expresionInicial": "serena"
+     }
+    ],
+    "intervenciones": [
+     {
+      "dialogos": [
+       {
+        "texto": "Buenos días, cuénteme qué ocurrió.",
+        "idPersonaje": "doctor"
+       }
+      ],
+      "idEspacio": "hospital",
+      "idPersonaje": "doctor",
+      "consecuencias": [
+       {
+        "tipo": "marca",
+        "marca": "saludo-hecho",
+        "valor": true
+       }
+      ],
+      "idIntervencion": "saludo"
+     }
+    ]
+   }
+  }
+ },
+ "P1 GET /api/v1/estudiantes/intentos/{idIntento}/narrativa (campos reales verificados)": {
+  "idGuion": "e13e3f39-a5e2-480d-ae58-119604efd5a0",
+  "version": 1,
+  "hashDefinicion": "b60fce03655bca36f8822503433fe13411e32125a0b87f124442ef3449f286c0"
+ }
+}

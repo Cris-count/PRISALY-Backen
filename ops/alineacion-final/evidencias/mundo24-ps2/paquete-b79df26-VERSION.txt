@@ -1,0 +1,6 @@
+﻿MUNDO-24 Win64 Development (paquete recuperado, DC-DIA-INTEGRACION-05)
+Motor: Unreal Engine 5.8.4 (CL 58902052)
+Fuentes: rama feature/mundo-24-dc-mvp-07, b79df26
+Origen: PrisalyPrototipo\Saved\StagedBuilds\Windows del empaquetado evidencias\dc-mvp-07-20261127\empaquetado-b79df26.log (BUILD SUCCESSFUL, 27-nov 02:47). Se completó solo la fase de archivo (copia + protocolo + lanzadores), sin recompilar ni cocinar.
+SHA-256 PrisalyPrototipo\Binaries\Win64\PrisalyPrototipo.exe: 315e6264bff634d44ba7068c8b9c89d5476fb6642b8af8920f831e81a20325f5
+SHA-256 PrisalyPrototipo.exe (lanzador): b2a3991b8e75ceddf38f6cea4a4c546b8f9983daf7dadc4284c7b3c40145ad87
