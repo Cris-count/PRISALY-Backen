@@ -30,7 +30,7 @@ class EsquemaFasesIntentoConfigTest {
     @Test
     void conElInterruptorYUnContratoSinV018ElArranqueFallaCerrado() {
         for (String contrato : new String[] {M4SchemaContract.VIGENTE, M4SchemaContract.V013_SIM_A,
-                M4SchemaContract.V013_DD02B, M4SchemaContract.V013_DD02B_SIM_A}) {
+                M4SchemaContract.V013_DD02B, M4SchemaContract.V013_DD02B_SIM_A, M4SchemaContract.V013_INTEGRAL_DC92}) {
             runner.withPropertyValues("prisaly.m5.exploracion.fases.enabled=true", "prisaly.m4.schema-contract=" + contrato)
                     .run(ctx -> {
                         assertNotNull(ctx.getStartupFailure(), contrato);
@@ -43,7 +43,8 @@ class EsquemaFasesIntentoConfigTest {
 
     @Test
     void conElInterruptorYUnContratoSimAbArranca() {
-        for (String contrato : new String[] {M4SchemaContract.V013_SIM_AB, M4SchemaContract.V013_DD02B_SIM_AB}) {
+        for (String contrato : new String[] {M4SchemaContract.V013_SIM_AB, M4SchemaContract.V013_DD02B_SIM_AB,
+                M4SchemaContract.V013_INTEGRAL_DC92_SIM}) {
             runner.withPropertyValues("prisaly.m5.exploracion.fases.enabled=true", "prisaly.m4.schema-contract=" + contrato)
                     .run(ctx -> assertNull(ctx.getStartupFailure()));
         }
@@ -52,7 +53,7 @@ class EsquemaFasesIntentoConfigTest {
     @Test
     void elAccesoEstudiantilAceptaSoloContratosConDd02b() {
         for (String contrato : new String[] {M4SchemaContract.V013_DD02B, M4SchemaContract.V013_DD02B_SIM_A,
-                M4SchemaContract.V013_DD02B_SIM_AB}) {
+                M4SchemaContract.V013_DD02B_SIM_AB, M4SchemaContract.V013_INTEGRAL_DC92_SIM}) {
             assertDoesNotThrow(() -> EsquemaAccesoEstudianteConfig.verificar(contrato));
         }
         for (String contrato : new String[] {M4SchemaContract.V013_SIM_A, M4SchemaContract.V013_SIM_AB, M4SchemaContract.VIGENTE}) {

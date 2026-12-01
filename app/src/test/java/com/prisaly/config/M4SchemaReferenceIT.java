@@ -44,6 +44,10 @@ class M4SchemaReferenceIT {
             // DC-92: integral + V021-V023 (DD-04, DD-13, RF-21).
             exportar(output, M4SchemaContract.V013_INTEGRAL_DC92, "classpath:db/migration", "classpath:db/dd02b-propuesta",
                     "classpath:db/m6-propuesta", "classpath:db/d05-propuesta", "classpath:db/dc92-propuesta");
+            // DC-FA-01-02-R1: integral DC-92 + narrative V025 and attempt phase V026 (db/sim-integral-propuesta), no V024.
+            exportar(output, M4SchemaContract.V013_INTEGRAL_DC92_SIM, "classpath:db/migration", "classpath:db/dd02b-propuesta",
+                    "classpath:db/m6-propuesta", "classpath:db/d05-propuesta", "classpath:db/dc92-propuesta",
+                    "classpath:db/sim-integral-propuesta");
         } finally {
             M4SchemaFixture.borrar(historico);
         }

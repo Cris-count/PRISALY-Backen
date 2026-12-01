@@ -22,7 +22,8 @@ import org.springframework.context.annotation.Configuration;
 public class EsquemaFasesIntentoConfig {
 
     static final String CODIGO = "SIM-FASES-ESQUEMA-REQUERIDO";
-    static final Set<String> PERMITIDOS = Set.of(M4SchemaContract.V013_SIM_AB, M4SchemaContract.V013_DD02B_SIM_AB);
+    static final Set<String> PERMITIDOS = Set.of(M4SchemaContract.V013_SIM_AB, M4SchemaContract.V013_DD02B_SIM_AB,
+            M4SchemaContract.V013_INTEGRAL_DC92_SIM);
 
     @Bean
     SmartInitializingSingleton verificarEsquemaFasesIntento(

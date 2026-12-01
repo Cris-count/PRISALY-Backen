@@ -146,6 +146,53 @@ class M4SchemaContratoPostgreSqlIT {
         assertEquals("001,002,003,004,005,006,007,008,009,013,014,015,016,017,018", jdbc.queryForObject(
                 "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history", String.class));
     }
+    // DC-FA-01-02-R1 (DA-12, DA-13): DC-92 integral + V025/V026 (db/sim-integral-propuesta), without V024.
+    private static final String[] INTEGRAL_DC92 = {"classpath:db/migration", "classpath:db/dd02b-propuesta",
+            "classpath:db/m6-propuesta", "classpath:db/d05-propuesta", "classpath:db/dc92-propuesta"};
+    private static String[] con(String[] base, String... extra) {
+        var todas = java.util.Arrays.copyOf(base, base.length + extra.length);
+        System.arraycopy(extra, 0, todas, base.length, extra.length);
+        return todas;
+    }
+    private String historialMigrado() {
+        return jdbc.queryForObject("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history", String.class);
+    }
+    @Test void integralDc92SimSeReconoceSoloConSuContratoYLosAnterioresLaRechazan() {
+        var flyway = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta"));
+        flyway.clean(); flyway.migrate();
+        assertDoesNotThrow(() -> M4SchemaAutoConfiguration.verificar(jdbc, M4SchemaContract.V013_INTEGRAL_DC92_SIM));
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92);
+        rechaza(M4SchemaContract.V013_SIM_AB);
+        rechaza(M4SchemaContract.V013_DD02B_SIM_AB);
+        rechaza(M4SchemaContract.VIGENTE);
+        assertEquals("001,002,003,004,005,006,007,008,009,013,014,015,016,019,020,021,022,023,025,026", historialMigrado());
+    }
+    @Test void integralDc92SimSeAlcanzaDesdeUnaBaseEnV023SinOutOfOrder() {
+        var previa = M4SchemaFixture.flyway(db, INTEGRAL_DC92);
+        previa.clean(); previa.migrate();
+        assertDoesNotThrow(() -> M4SchemaAutoConfiguration.verificar(jdbc, M4SchemaContract.V013_INTEGRAL_DC92));
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+        M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta")).migrate();
+        assertDoesNotThrow(() -> M4SchemaAutoConfiguration.verificar(jdbc, M4SchemaContract.V013_INTEGRAL_DC92_SIM));
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92);
+    }
+    @Test void integralDc92SimRechazaLaInvestigacionV024NoIncluida() {
+        var flyway = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/dc116-propuesta", "classpath:db/sim-integral-propuesta"));
+        flyway.clean(); flyway.migrate();
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+    }
+    @Test void integralDc92SimDetectaElTriggerDeLaFaseAlterado() {
+        var flyway = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta"));
+        flyway.clean(); flyway.migrate();
+        jdbc.execute("DROP TRIGGER tr_fase_intento_sim ON public.\"FaseIntento\"");
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+    }
+    @Test void integralDc92SimDetectaElCheckDelGuionDebilitado() {
+        var flyway = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta"));
+        flyway.clean(); flyway.migrate();
+        jdbc.execute("ALTER TABLE public.\"GuionNarrativoCaso\" DROP CONSTRAINT ck_guion_estado");
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+    }
     @Test void elTriggerDeLaFaseAlteradoSeDetectaComoEstructuraIncompatible() {
         var flyway = M4SchemaFixture.flyway(db, "classpath:db/migration", "classpath:db/sim-propuesta", "classpath:db/sim-propuesta-b");
         flyway.clean(); flyway.migrate();

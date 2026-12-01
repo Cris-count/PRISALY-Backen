@@ -1,0 +1,480 @@
+[
+ {
+  "paso": "admin acceso rápido QA",
+  "metodo": "POST",
+  "ruta": "/v1/qa/acceso-rapido/personal/administrador",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "docente acceso rápido QA",
+  "metodo": "POST",
+  "ruta": "/v1/qa/acceso-rapido/personal/docente",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "admin busca estudiante A",
+  "metodo": "GET",
+  "ruta": "/v1/admin/estudiantes?correo=estudiante.dc106@prisaly.test",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "admin busca estudiante B",
+  "metodo": "GET",
+  "ruta": "/v1/admin/estudiantes?correo=estudiante.fa06b@prisaly.test",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "crear caso",
+  "metodo": "POST",
+  "ruta": "/v1/casos",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "escenario",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/escenarios",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "pregunta",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/escenarios/{id}/preguntas",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "opción",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/preguntas/{id}/opciones",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "rúbrica",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/rubrica",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "leer caso (ETag)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "publicar caso",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/publicar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "guardar borrador",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "publicar guion",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/narrativa/publicar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "programar sesión",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "convocar estudiante A",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones/{id}/convocatorias",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "convocar estudiante B",
+  "metodo": "POST",
+  "ruta": "/m4/sesiones/{id}/convocatorias",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[4] guardar tras programar",
+  "metodo": "PUT",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": "409 CONTENIDO_BLOQUEADO",
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "CONTENIDO_BLOQUEADO"
+ },
+ {
+  "paso": "[4] publicar tras programar",
+  "metodo": "POST",
+  "ruta": "/v1/casos/{id}/narrativa/publicar",
+  "esperado": "409 CONTENIDO_BLOQUEADO",
+  "estado": 409,
+  "aprobada": true,
+  "codigo": "CONTENIDO_BLOQUEADO"
+ },
+ {
+  "paso": "[4] narrativa intacta tras los intentos",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[4] publicado sin cambios",
+  "aprobada": true
+ },
+ {
+  "paso": "estudiante.dc106@prisaly.test: solicita código",
+  "metodo": "POST",
+  "ruta": "/v1/acceso-estudiante/solicitar",
+  "esperado": 202,
+  "estado": 202,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "estudiante.dc106@prisaly.test: código recibido en Mailpit",
+  "aprobada": true
+ },
+ {
+  "paso": "estudiante.dc106@prisaly.test: valida código",
+  "metodo": "POST",
+  "ruta": "/v1/acceso-estudiante/validar",
+  "esperado": 204,
+  "estado": 204,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "estudiante.fa06b@prisaly.test: solicita código",
+  "metodo": "POST",
+  "ruta": "/v1/acceso-estudiante/solicitar",
+  "esperado": 202,
+  "estado": 202,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "estudiante.fa06b@prisaly.test: código recibido en Mailpit",
+  "aprobada": true
+ },
+ {
+  "paso": "estudiante.fa06b@prisaly.test: valida código",
+  "metodo": "POST",
+  "ruta": "/v1/acceso-estudiante/validar",
+  "esperado": 204,
+  "estado": 204,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "docente abre la sesión",
+  "metodo": "PATCH",
+  "ruta": "/m4/sesiones/{id}/estado",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "A inicia intento",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/sesiones/{id}/intentos",
+  "esperado": 201,
+  "estado": 201,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "A obtiene P1",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[1] B lee la fase del intento de A",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/fase",
+  "esperado": "403 FORBIDDEN",
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "[1] B lee el guion del intento de A",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": "403 FORBIDDEN",
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "[1] B intenta Finalizar investigación de A",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/cuestionario",
+  "esperado": "403 FORBIDDEN",
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "[1] B lee el contenido del intento de A",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/contenido",
+  "esperado": 403,
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "[1] la fase de A no cambió",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/fase",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[1] A sigue en EXPLORACION",
+  "aprobada": true
+ },
+ {
+  "paso": "reinicio de backend",
+  "aprobada": true,
+  "contenedor": "prisaly-narrativa-qa-backend-1",
+  "segundos": 40.2
+ },
+ {
+  "paso": "[2] Bearer anterior invalidado (TD-M1-AUTH-PROVISIONAL)",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 401,
+  "estado": 401,
+  "aprobada": true,
+  "codigo": "UNAUTHENTICATED"
+ },
+ {
+  "paso": "[2] docente vuelve a autenticarse",
+  "metodo": "POST",
+  "ruta": "/v1/qa/acceso-rapido/personal/docente",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[2] docente recupera la narrativa",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[2] guion docente idéntico",
+  "aprobada": true
+ },
+ {
+  "paso": "[2] A consulta la fase",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/fase",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[2] A recupera el guion autorizado",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[2] P1 idéntico y fase EXPLORACION",
+  "aprobada": true,
+  "hash": "e694055e33df33301f61ee73a78e81811b33ce567b65ffb4293ef2c7612e5521"
+ },
+ {
+  "paso": "[2] B sigue sin acceso",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 403,
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "reinicio de postgres",
+  "aprobada": true,
+  "contenedor": "prisaly-narrativa-qa-postgres-1",
+  "segundos": 6.8
+ },
+ {
+  "paso": "[3] docente recupera la narrativa",
+  "metodo": "GET",
+  "ruta": "/v1/casos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[3] guion docente idéntico",
+  "aprobada": true
+ },
+ {
+  "paso": "[3] A consulta la fase",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/fase",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[3] A recupera el guion autorizado",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "[3] P1 idéntico y fase EXPLORACION",
+  "aprobada": true,
+  "hash": "e694055e33df33301f61ee73a78e81811b33ce567b65ffb4293ef2c7612e5521"
+ },
+ {
+  "paso": "[3] B sigue sin acceso",
+  "metodo": "GET",
+  "ruta": "/v1/estudiantes/intentos/{id}/narrativa",
+  "esperado": 403,
+  "estado": 403,
+  "aprobada": true,
+  "codigo": "FORBIDDEN"
+ },
+ {
+  "paso": "A Finaliza investigación",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/cuestionario",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "A responde",
+  "metodo": "PUT",
+  "ruta": "/v1/estudiantes/intentos/{id}/respuestas/{id}",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ },
+ {
+  "paso": "A finaliza",
+  "metodo": "POST",
+  "ruta": "/v1/estudiantes/intentos/{id}/finalizar",
+  "esperado": 200,
+  "estado": 200,
+  "aprobada": true,
+  "codigo": null
+ }
+]

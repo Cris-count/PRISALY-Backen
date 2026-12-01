@@ -1,0 +1,14 @@
+# DC-FA-01-02-R1 · Diálogos dinámicos (narrativa M3 + fases del intento M5) sobre el contrato combinado
+# bd0052-v013-integral-dc92-sim. Se añade DESPUÉS de compose.yaml (y de compose.bootstrap.yaml si la base es nueva):
+#   docker compose ... -f compose.yaml -f compose.narrativa.yaml up -d
+# Sobre una base en V023 (contrato integral-dc92), Flyway aplica V025 y V026 en orden, sin outOfOrder, y el guard M4
+# exige después el contrato nuevo. NO aplicar en dc105 ni en Staging sin autorización de Dirección Central.
+# V024 (DC-116, investigación A1) queda fuera (DA-11).
+services:
+  backend:
+    environment:
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dd02b-propuesta,classpath:db/m6-propuesta,classpath:db/d05-propuesta,classpath:db/dc92-propuesta,classpath:db/sim-integral-propuesta
+      SPRING_APPLICATION_JSON: '{"prisaly.m4.schema-contract":"bd0052-v013-integral-dc92-sim","prisaly.m1.student-access.enabled":true,"prisaly.m1.student-access.cookie-segura":false}'
+      PRISALY_M3_NARRATIVA_PUBLICACION_ENABLED: 'true'
+      PRISALY_M5_EXPLORACION_FASES_ENABLED: 'true'
+      PRISALY_M5_EXPLORACION_FASES_HTTP_ENABLED: 'true'
