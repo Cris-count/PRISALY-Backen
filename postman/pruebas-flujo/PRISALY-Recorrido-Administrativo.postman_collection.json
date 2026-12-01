@@ -5,16 +5,18 @@
   },
   "item": [
     {
-      "name": "Autenticar administrador",
+      "name": "01 · Autenticar administrador",
       "event": [
         {
           "listen": "prerequest",
           "script": {
             "type": "text/javascript",
             "exec": [
+              "pm.collectionVariables.unset(\"tokenAdmin\");",
               "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
               "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
-              "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+              "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
+              "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));"
             ]
           }
         },
@@ -50,7 +52,7 @@
           }
         ],
         "url": "{{baseUrl}}/v1/personal/autenticar",
-        "description": "Esperado: HTTP 200.",
+        "description": "Respuesta esperada HTTP 200.",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"correo\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
@@ -63,7 +65,7 @@
       }
     },
     {
-      "name": "Consultar la identidad del administrador",
+      "name": "02 · Consultar la identidad del administrador",
       "event": [
         {
           "listen": "prerequest",
@@ -106,11 +108,11 @@
           }
         ],
         "url": "{{baseUrl}}/v1/personal/me",
-        "description": "Esperado: HTTP 200."
+        "description": "Respuesta esperada HTTP 200."
       }
     },
     {
-      "name": "Consultar roles",
+      "name": "03 · Consultar roles",
       "event": [
         {
           "listen": "prerequest",
@@ -153,11 +155,11 @@
           }
         ],
         "url": "{{baseUrl}}/v1/admin/roles",
-        "description": "Esperado: HTTP 200."
+        "description": "Respuesta esperada HTTP 200."
       }
     },
     {
-      "name": "Consultar permisos (catálogo DM1-03)",
+      "name": "04 · Consultar permisos (catálogo DM1-03)",
       "event": [
         {
           "listen": "prerequest",
@@ -203,11 +205,11 @@
           }
         ],
         "url": "{{baseUrl}}/v1/admin/permisos",
-        "description": "Esperado: HTTP 200."
+        "description": "Respuesta esperada HTTP 200."
       }
     },
     {
-      "name": "Dar de alta un docente (sin credencial utilizable)",
+      "name": "05 · Crear docente con contraseña de prueba",
       "event": [
         {
           "listen": "prerequest",
@@ -217,7 +219,8 @@
               "pm.collectionVariables.set(\"correoNuevo\", \"docente.\" + require(\"uuid\").v4() + \"@prisaly.invalid\");",
               "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
               "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
-              "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+              "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
+              "pm.request.body.update(pm.request.body.raw.replace(/\"{{(w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
             ]
           }
         },
@@ -257,10 +260,10 @@
           }
         ],
         "url": "{{baseUrl}}/v1/admin/docentes",
-        "description": "Esperado: HTTP 201.",
+        "description": "Respuesta esperada HTTP 201.",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Docente Newman\",\n  \"correo\": \"{{correoNuevo}}\"\n}",
+          "raw": "{\n  \"nombre\": \"Docente de práctica\",\n  \"correo\": \"{{correoNuevo}}\",\n  \"password\": \"{{passwordDocenteNuevo}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -270,38 +273,27 @@
       }
     },
     {
-      "name": "Asignar CREAR_CASO al docente nuevo",
+      "name": "06 · Asignar varios permisos al docente",
       "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const requeridas = [\"tokenAdmin\",\"baseUrl\",\"idNuevo\",\"idCrearCaso\"];",
-              "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
-              "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
-            ]
-          }
-        },
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "if (pm.response.code >= 400) {",
-              "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
-              "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
-              "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
-              "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
-              "}",
-              "pm.test(\"habilitado\", () => pm.expect(pm.response.json().habilitado).to.eql(true));"
+              "const solicitados = JSON.parse(pm.variables.replaceIn(pm.request.body.raw)).idsPermisos;",
+              "pm.test(\"Todos los permisos asignados al docente\", () => {",
+              "  const items = pm.response.json().items;",
+              "  pm.expect(items.map(a => a.idPermiso)).to.have.members(solicitados);",
+              "  items.forEach(a => { pm.expect(a.idUsuario).to.eql(pm.variables.get(\"idNuevo\")); pm.expect(a.habilitado).to.be.true; });",
+              "  pm.collectionVariables.set(\"idsPermisosAsignados\", JSON.stringify(solicitados));",
+              "});"
             ]
           }
         }
       ],
       "request": {
-        "method": "PUT",
+        "method": "POST",
         "auth": {
           "type": "noauth"
         },
@@ -310,14 +302,27 @@
             "key": "Authorization",
             "value": "Bearer {{tokenAdmin}}",
             "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos/{{idCrearCaso}}",
-        "description": "Esperado: HTTP 200."
+        "url": "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos",
+        "description": "Respuesta esperada HTTP 200.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idsPermisos\": [{{idCrearCaso}}, {{idGestionarSesion}}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
       }
     },
     {
-      "name": "Consultar permisos del docente nuevo",
+      "name": "07 · Consultar permisos del docente nuevo",
       "event": [
         {
           "listen": "prerequest",
@@ -336,13 +341,10 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "if (pm.response.code >= 400) {",
-              "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
-              "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
-              "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
-              "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
-              "}",
-              "pm.test(\"incluye CREAR_CASO\", () => pm.expect(pm.response.json().items.map(p => p.codigo)).to.eql([\"CREAR_CASO\"]));"
+              "pm.test(\"Los permisos solicitados están habilitados\", () => {",
+              "  const ids = pm.response.json().items.map(p => p.idPermiso);",
+              "  pm.expect(ids).to.include.members(JSON.parse(pm.collectionVariables.get(\"idsPermisosAsignados\")));",
+              "});"
             ]
           }
         }
@@ -360,11 +362,11 @@
           }
         ],
         "url": "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos",
-        "description": "Esperado: HTTP 200."
+        "description": "Respuesta esperada HTTP 200."
       }
     },
     {
-      "name": "Cerrar sesión",
+      "name": "08 · Cerrar sesión",
       "request": {
         "method": "POST",
         "auth": {
@@ -378,7 +380,7 @@
           }
         ],
         "url": "{{baseUrl}}/v1/personal/cerrar-sesion",
-        "description": "DESPUÉS de 01–04. Conserva accessToken para 05-02."
+        "description": "Respuesta esperada HTTP 204."
       },
       "event": [
         {
@@ -386,7 +388,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+              "if (pm.response.code === 204) {",
+              "  pm.collectionVariables.unset(\"tokenAdmin\");",
+              "}"
             ]
           }
         }

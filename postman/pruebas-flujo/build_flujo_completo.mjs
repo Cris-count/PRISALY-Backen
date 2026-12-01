@@ -103,6 +103,24 @@ function paso(coleccion, id) {
   return copia;
 }
 
+function numerar(pasos) {
+  for (const [indice, peticion] of hojas(pasos).entries()) {
+    peticion.name = String(indice + 1).padStart(2, "0") + " · " + peticion.name;
+    const prueba = peticion.event.find(e => e.listen === "test").script.exec.join("\n");
+    const estado = prueba.match(/to\.have\.status\((\d+)\)/)[1];
+    peticion.request.description = "Respuesta esperada HTTP " + estado + ".";
+  }
+  return pasos;
+}
+
+function limpiarAlSalir(peticion, claves) {
+  peticion.event.find(e => e.listen === "test").script.exec.push(
+    "if (pm.response.code === 204) {",
+    ...claves.map(clave => '  pm.collectionVariables.unset("' + clave + '");'),
+    "}"
+  );
+}
+
 const casos = ["05", "07", "13", "15", "17", "19", "21", "22", "25", "26", "27", "34"]
   .map(numero => paso(m3, "M3-B-" + numero));
 casos[0].event.find(e => e.listen === "prerequest").script.exec.unshift(
@@ -121,17 +139,21 @@ sesiones[0].event.unshift({ listen: "prerequest", script: { type: "text/javascri
   'pm.collectionVariables.set("fechaFinActualizada", new Date(inicio + 7200000).toISOString());',
   'pm.collectionVariables.set("estudianteId", pm.environment.get("estudianteIdBruno"));'
 ] } });
+const salidaDocente = paso(integrante, "05-01");
+limpiarAlSalir(salidaDocente, ["accessToken", "tokenDocente"]);
+sesiones.at(-2).name = "Iniciar la sesión académica";
+sesiones.at(-1).name = "Finalizar la sesión académica";
 const item = [
   { name: "01 · Iniciar sesión como docente", item: [login, paso(integrante, "02-01")] },
   { name: "02 · Crear y publicar el caso", item: casos },
   { name: "03 · Programar la sesión y convocar al estudiante", auth: clone(m4.auth), item: sesiones },
-  { name: "04 · Cerrar sesión del docente", item: [paso(integrante, "05-01")] },
+  { name: "04 · Cerrar sesión del docente", item: [salidaDocente] },
 ];
 const schema = integrante.info.schema;
 const flujo = {
   info: { name: "PRISALY — Recorrido del docente", schema,
     description: "Ejecutar en orden con el entorno PRISALY Recorrido docente local." },
-  item,
+  item: numerar(item),
 };
 const deshab = {
   info: {
@@ -171,7 +193,7 @@ console.log(`Carpetas flujo: ${item.map((f) => f.name + "(" + f.item.length + ")
 function guardarRecorrido(rol, pasos, valores) {
   const nombre = "PRISALY-Recorrido-" + rol;
   const entorno = "PRISALY Recorrido " + rol.toLowerCase() + " local";
-  const coleccion = { info: { name: "PRISALY — Recorrido " + rol.toLowerCase(), schema }, item: pasos };
+  const coleccion = { info: { name: "PRISALY — Recorrido " + rol.toLowerCase(), schema }, item: numerar(pasos) };
   const configuracion = { name: entorno, values: valores, _postman_variable_scope: "environment" };
   for (const [tipo, datos] of [["collection", coleccion], ["environment", configuracion]]) {
     writeFileSync(join(HERE, nombre + ".postman_" + tipo + ".json"), JSON.stringify(datos, null, 2) + "\n");
@@ -185,13 +207,53 @@ function variable(key, value, type = "default") {
 const admin = read("PRISALY-M1-Administracion.postman_collection.json");
 const pasosAdmin = ["00-02", "00-05", "01-01", "01-02", "02-01", "03-01", "03-03"]
   .map(id => paso(admin, "M1A-" + id));
+const alta = pasosAdmin[4];
+alta.name = "Crear docente con contraseña de prueba";
+alta.request.body.raw = JSON.stringify({
+  nombre: "Docente de práctica", correo: "{{correoNuevo}}", password: "{{passwordDocenteNuevo}}"
+}, null, 2);
+alta.event.find(e => e.listen === "prerequest").script.exec.push(
+  'pm.request.body.update(pm.request.body.raw.replace(/"{{(\w+)}}"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? "")));'
+);
+const lote = pasosAdmin[5];
+lote.name = "Asignar varios permisos al docente";
+lote.request.method = "POST";
+lote.request.url = "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos";
+lote.request.header.push({ key: "Content-Type", value: "application/json" });
+lote.request.body = { mode: "raw", raw: '{\n  "idsPermisos": [{{idCrearCaso}}, {{idGestionarSesion}}]\n}',
+  options: { raw: { language: "json" } } };
+lote.event = [{ listen: "test", script: { type: "text/javascript", exec: [
+  'pm.test("HTTP 200", () => pm.response.to.have.status(200));',
+  'const solicitados = JSON.parse(pm.variables.replaceIn(pm.request.body.raw)).idsPermisos;',
+  'pm.test("Todos los permisos asignados al docente", () => {',
+  '  const items = pm.response.json().items;',
+  '  pm.expect(items.map(a => a.idPermiso)).to.have.members(solicitados);',
+  '  items.forEach(a => { pm.expect(a.idUsuario).to.eql(pm.variables.get("idNuevo")); pm.expect(a.habilitado).to.be.true; });',
+  '  pm.collectionVariables.set("idsPermisosAsignados", JSON.stringify(solicitados));',
+  '});'
+] } }];
+const consulta = pasosAdmin[6].event.find(e => e.listen === "test");
+consulta.script.exec = [
+  'pm.test("HTTP 200", () => pm.response.to.have.status(200));',
+  'pm.test("Los permisos solicitados están habilitados", () => {',
+  '  const ids = pm.response.json().items.map(p => p.idPermiso);',
+  '  pm.expect(ids).to.include.members(JSON.parse(pm.collectionVariables.get("idsPermisosAsignados")));',
+  '});'
+];
+const prepararAdmin = pasosAdmin[0].event.find(e => e.listen === "prerequest").script.exec;
+prepararAdmin.unshift('pm.collectionVariables.unset("tokenAdmin");');
+prepararAdmin.push(
+  'pm.request.body.update(JSON.stringify({ correo: pm.environment.get("adminEmail"), password: pm.environment.get("adminPassword") }));'
+);
 const cierreAdmin = paso(integrante, "05-01");
 cierreAdmin.request.header.find(h => h.key === "Authorization").value = "Bearer {{tokenAdmin}}";
 cierreAdmin.event = cierreAdmin.event.filter(e => e.listen === "test");
+limpiarAlSalir(cierreAdmin, ["tokenAdmin"]);
 guardarRecorrido("Administrativo", [...pasosAdmin, cierreAdmin], [
-  variable("baseUrl", "http://localhost:8080/api"),
-  variable("adminEmail", "administrador.dc106@prisaly.test"),
+  variable("baseUrl", "http://127.0.0.1:18081/api"),
+  variable("adminEmail", "admin.qa@prisaly.invalid"),
   variable("adminPassword", "", "secret"),
+  variable("passwordDocenteNuevo", "", "secret"),
 ]);
 
 function pasoEstudiante(name, method, ruta, estado, pruebas, cuerpo) {
@@ -209,12 +271,12 @@ function pasoEstudiante(name, method, ruta, estado, pruebas, cuerpo) {
 const acceso = "/v1/acceso-estudiante/";
 guardarRecorrido("Estudiante", [
   pasoEstudiante("Solicitar código por correo", "POST", acceso + "solicitar", 202, [
-    'pm.collectionVariables.unset("challengeId");',
-    'pm.environment.set("codigo", "");',
+
     'pm.test("Solicitud identificada", () => {',
     '  const id = pm.response.json().challengeId;',
     '  pm.expect(id).to.be.a("string").and.not.empty;',
     '  pm.collectionVariables.set("challengeId", id);',
+    '  pm.environment.set("codigo", "");',
     '});',
   ], { correo: "{{correoEstudiante}}" }),
   pasoEstudiante("Validar el código recibido", "POST", acceso + "validar", 204, [
@@ -226,7 +288,7 @@ guardarRecorrido("Estudiante", [
   ]),
   pasoEstudiante("Cerrar mi sesión", "POST", acceso + "cerrar-sesion", 204, [
     'pm.test("Cookie retirada", () => pm.expect(pm.response.headers.get("Set-Cookie")).to.include("Max-Age=0"));',
-    'pm.collectionVariables.unset("challengeId");',
+    'if (pm.response.code === 204) pm.collectionVariables.unset("challengeId");',
   ]),
 ], [
   variable("baseUrl", "http://localhost:8080/api"),

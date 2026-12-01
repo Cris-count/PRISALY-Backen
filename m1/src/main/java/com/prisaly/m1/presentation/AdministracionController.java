@@ -9,6 +9,9 @@ import com.prisaly.m1.domain.model.Usuario;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
@@ -48,9 +51,9 @@ public class AdministracionController {
         this.activacion = activacion.getIfAvailable();
     }
 
-    /** ARQ-008.3 DocenteAltaRequest: nombre and correo only (additionalProperties: false). */
+    /** La contraseña inicial opcional se admite en la instancia de práctica. */
     public record DocenteAltaRequest(@NotBlank @Size(max = 150) String nombre,
-            @NotBlank @Email @Size(max = 255) String correo) { }
+            @NotBlank @Email @Size(max = 255) String correo, String password) { }
 
     public record UsuarioDocente(UUID idUsuario, String nombre, String correo, String estado) { }
 
@@ -69,8 +72,8 @@ public class AdministracionController {
 
     @PostMapping("/docentes")
     public ResponseEntity<UsuarioDocente> altaDocente(@Valid @RequestBody DocenteAltaRequest request) {
-        Usuario creado = servicio.altaDocente(request.nombre().trim(), request.correo());
-        if (activacion != null) {
+        Usuario creado = servicio.altaDocente(request.nombre().trim(), request.correo(), request.password());
+        if (activacion != null && request.password() == null) {
             // The account is already committed: an invitation failure keeps the 201 (contract unchanged) and is
             // audited; the administrator re-issues it with POST /v1/admin/docentes/{id}/activacion.
             try {
@@ -98,6 +101,15 @@ public class AdministracionController {
     @GetMapping("/usuarios/{idUsuario}/permisos")
     public Listado<PermisoResumen> permisosDeUsuario(@PathVariable UUID idUsuario) {
         return new Listado<>(servicio.permisosDeUsuario(idUsuario).stream().map(PermisoResumen::de).toList());
+    }
+
+    public record PermisosSolicitud(@NotEmpty List<@NotNull @Positive Integer> idsPermisos) { }
+
+    @PostMapping("/usuarios/{idUsuario}/permisos")
+    public Listado<AsignacionPermisoUsuario> asignarVarios(@PathVariable UUID idUsuario,
+            @Valid @RequestBody PermisosSolicitud solicitud) {
+        return new Listado<>(servicio.asignarVarios(idUsuario, solicitud.idsPermisos()).stream()
+                .map(a -> new AsignacionPermisoUsuario(a.getIdUsuario(), a.getIdPermiso(), a.isHabilitado())).toList());
     }
 
     @PutMapping("/usuarios/{idUsuario}/permisos/{idPermiso}")

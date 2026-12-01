@@ -9,7 +9,7 @@
       "name": "01 · Iniciar sesión como docente",
       "item": [
         {
-          "name": "Iniciar sesión correctamente",
+          "name": "01 · Iniciar sesión correctamente",
           "request": {
             "method": "POST",
             "auth": {
@@ -23,7 +23,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/personal/autenticar",
-            "description": "Guarda accessToken en variable de colección. Password vacío → 400 (entorno).",
+            "description": "Respuesta esperada HTTP 200.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"correo\": \"{{personnelEmail}}\",\n  \"password\": \"{{personnelPassword}}\"\n}\n",
@@ -81,7 +81,7 @@
           ]
         },
         {
-          "name": "Consultar mi identidad",
+          "name": "02 · Consultar mi identidad",
           "request": {
             "method": "GET",
             "auth": {
@@ -95,7 +95,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/personal/me",
-            "description": "Precondición: 01-01 (accessToken)."
+            "description": "Respuesta esperada HTTP 200."
           },
           "event": [
             {
@@ -142,7 +142,7 @@
       "name": "02 · Crear y publicar el caso",
       "item": [
         {
-          "name": "Crear caso en Borrador",
+          "name": "03 · Crear caso en Borrador",
           "event": [
             {
               "listen": "prerequest",
@@ -195,7 +195,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos",
-            "description": "Esperado: HTTP 201.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"idCaso\": \"{{idCaso}}\",\n  \"titulo\": \"Postman M3 recorrido\",\n  \"tiempoEstimadoSegundos\": 1800,\n  \"historia\": \"Historia del caso de prueba\",\n  \"desarrolloSituacional\": \"Desarrollo situacional de prueba\"\n}",
@@ -208,7 +208,7 @@
           }
         },
         {
-          "name": "Consultar caso propio",
+          "name": "04 · Consultar caso propio",
           "event": [
             {
               "listen": "prerequest",
@@ -258,11 +258,11 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}",
-            "description": "Esperado: HTTP 200."
+            "description": "Respuesta esperada HTTP 200."
           }
         },
         {
-          "name": "Editar título e historia",
+          "name": "05 · Editar título e historia",
           "event": [
             {
               "listen": "prerequest",
@@ -317,7 +317,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}",
-            "description": "Esperado: HTTP 204.",
+            "description": "Respuesta esperada HTTP 204.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"titulo\": \"Postman M3 recorrido editado\",\n  \"historia\": \"Historia editada\"\n}",
@@ -330,7 +330,7 @@
           }
         },
         {
-          "name": "Consultar caso editado",
+          "name": "06 · Consultar caso editado",
           "event": [
             {
               "listen": "prerequest",
@@ -378,11 +378,11 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}",
-            "description": "Esperado: HTTP 200."
+            "description": "Respuesta esperada HTTP 200."
           }
         },
         {
-          "name": "Agregar escenario",
+          "name": "07 · Agregar escenario",
           "event": [
             {
               "listen": "prerequest",
@@ -441,7 +441,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/escenarios",
-            "description": "Esperado: HTTP 201.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"idEscenario\": \"{{idEscenario}}\",\n  \"titulo\": \"Escenario 1\",\n  \"contexto\": \"Contexto situacional\",\n  \"instrucciones\": \"Lea y responda\",\n  \"orden\": 1\n}",
@@ -454,7 +454,7 @@
           }
         },
         {
-          "name": "Agregar pregunta al escenario",
+          "name": "08 · Agregar pregunta al escenario",
           "event": [
             {
               "listen": "prerequest",
@@ -512,7 +512,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/escenarios/{{idEscenario}}/preguntas",
-            "description": "Esperado: HTTP 201.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"idPregunta\": \"{{idPregunta}}\",\n  \"enunciado\": \"¿Qué decisión toma?\",\n  \"orden\": 1\n}",
@@ -525,7 +525,7 @@
           }
         },
         {
-          "name": "Agregar opción correcta con explicación",
+          "name": "09 · Agregar opción correcta con explicación",
           "event": [
             {
               "listen": "prerequest",
@@ -583,7 +583,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{idPregunta}}/opciones",
-            "description": "Esperado: HTTP 201.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"idOpcion\": \"{{idOpcionCorrecta}}\",\n  \"texto\": \"Opción correcta\",\n  \"esCorrecta\": true,\n  \"explicacion\": \"Es correcta porque…\",\n  \"orden\": 1\n}",
@@ -596,7 +596,7 @@
           }
         },
         {
-          "name": "Agregar opción incorrecta con explicación",
+          "name": "10 · Agregar opción incorrecta con explicación",
           "event": [
             {
               "listen": "prerequest",
@@ -654,7 +654,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{idPregunta}}/opciones",
-            "description": "Esperado: HTTP 201.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"idOpcion\": \"{{idOpcionIncorrecta}}\",\n  \"texto\": \"Opción incorrecta\",\n  \"esCorrecta\": false,\n  \"explicacion\": \"Es incorrecta porque…\",\n  \"orden\": 2\n}",
@@ -667,7 +667,7 @@
           }
         },
         {
-          "name": "Guardar rúbrica con criterio y pregunta asociada",
+          "name": "11 · Guardar rúbrica con criterio y pregunta asociada",
           "event": [
             {
               "listen": "prerequest",
@@ -725,7 +725,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/rubrica",
-            "description": "Esperado: HTTP 200.",
+            "description": "Respuesta esperada HTTP 200.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nombre\": \"Rúbrica del caso\",\n  \"descripcion\": \"Datos almacenados sin fórmula (DD-03)\",\n  \"puntajeTotal\": 5.00,\n  \"criterios\": [{\"id\": \"c1\", \"descripcion\": \"Argumenta la decisión\", \"puntaje\": 5}],\n  \"preguntas\": [{\"idPregunta\": \"{{idPregunta}}\", \"valorPregunta\": 5.00, \"criterio\": \"c1\"}]\n}",
@@ -738,7 +738,7 @@
           }
         },
         {
-          "name": "Consultar rúbrica",
+          "name": "12 · Consultar rúbrica",
           "event": [
             {
               "listen": "prerequest",
@@ -784,11 +784,11 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/rubrica",
-            "description": "Esperado: HTTP 200."
+            "description": "Respuesta esperada HTTP 200."
           }
         },
         {
-          "name": "Consultar contenido completo",
+          "name": "13 · Consultar contenido completo",
           "event": [
             {
               "listen": "prerequest",
@@ -836,11 +836,11 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/contenido",
-            "description": "Esperado: HTTP 200."
+            "description": "Respuesta esperada HTTP 200."
           }
         },
         {
-          "name": "Publicar caso validado",
+          "name": "14 · Publicar caso validado",
           "event": [
             {
               "listen": "prerequest",
@@ -893,7 +893,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/casos/{{idCaso}}/publicar",
-            "description": "Esperado: HTTP 200."
+            "description": "Respuesta esperada HTTP 200."
           }
         }
       ]
@@ -912,7 +912,7 @@
       },
       "item": [
         {
-          "name": "Crear sesión",
+          "name": "15 · Crear sesión",
           "request": {
             "method": "POST",
             "header": [
@@ -935,7 +935,7 @@
                 "sesiones"
               ]
             },
-            "description": "PM4-01. Requiere caso Publicado y activo, docente autenticado con GESTIONAR_SESION. Ejecución y resultado observados: pendientes de Postman.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"casoId\": \"{{idCaso}}\",\n  \"titulo\": \"Sesión Postman M4\",\n  \"mensajePersonalizado\": \"Prueba PT-DCP-01\",\n  \"fechaInicio\": \"{{fechaInicio}}\",\n  \"fechaFin\": \"{{fechaFin}}\",\n  \"tiempoMaximoParticipacionSegundos\": 1800\n}",
@@ -977,7 +977,7 @@
           ]
         },
         {
-          "name": "Consultar sesión",
+          "name": "16 · Consultar sesión",
           "request": {
             "method": "GET",
             "header": [
@@ -997,7 +997,7 @@
                 "{{sesionId}}"
               ]
             },
-            "description": "PM4-02. Consulta una sesión propia creada previamente. Ejecución y resultado observados: pendientes de Postman."
+            "description": "Respuesta esperada HTTP 200."
           },
           "response": [],
           "event": [
@@ -1015,7 +1015,7 @@
           ]
         },
         {
-          "name": "Actualizar sesión",
+          "name": "17 · Actualizar sesión",
           "request": {
             "method": "PUT",
             "header": [
@@ -1039,7 +1039,7 @@
                 "{{sesionId}}"
               ]
             },
-            "description": "PM4-04. Actualizar antes de crear participaciones. Ejecución y resultado observados: pendientes de Postman.",
+            "description": "Respuesta esperada HTTP 200.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"titulo\": \"Sesión Postman M4 actualizada\",\n  \"mensajePersonalizado\": \"Actualización PT-DCP-01\",\n  \"fechaInicio\": \"{{fechaInicio}}\",\n  \"fechaFin\": \"{{fechaFinActualizada}}\"\n}",
@@ -1066,7 +1066,7 @@
           ]
         },
         {
-          "name": "Crear convocatoria",
+          "name": "18 · Crear convocatoria",
           "request": {
             "method": "POST",
             "header": [
@@ -1091,7 +1091,7 @@
                 "convocatorias"
               ]
             },
-            "description": "PM4-05. Requiere estudiante persistido y sesión SinIniciar. Ejecución y resultado observados: pendientes de Postman.",
+            "description": "Respuesta esperada HTTP 201.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\"\n}",
@@ -1119,7 +1119,7 @@
           ]
         },
         {
-          "name": "Listar convocatorias",
+          "name": "19 · Listar convocatorias",
           "request": {
             "method": "GET",
             "header": [
@@ -1140,7 +1140,7 @@
                 "convocatorias"
               ]
             },
-            "description": "PM4-06. Lista las convocatorias de la sesión propia. Ejecución y resultado observados: pendientes de Postman."
+            "description": "Respuesta esperada HTTP 200."
           },
           "response": [],
           "event": [
@@ -1158,7 +1158,7 @@
           ]
         },
         {
-          "name": "Iniciar sesión",
+          "name": "20 · Iniciar la sesión académica",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1183,7 +1183,7 @@
                 "estado"
               ]
             },
-            "description": "PM4-07. Transición State SinIniciar a EnCurso. Ejecución y resultado observados: pendientes de Postman.",
+            "description": "Respuesta esperada HTTP 200.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nuevoEstado\": \"EnCurso\"\n}",
@@ -1211,7 +1211,7 @@
           ]
         },
         {
-          "name": "Finalizar sesión",
+          "name": "21 · Finalizar la sesión académica",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1236,7 +1236,7 @@
                 "estado"
               ]
             },
-            "description": "PM4-08. Transición State EnCurso a Finalizado. Ejecución y resultado observados: pendientes de Postman.",
+            "description": "Respuesta esperada HTTP 200.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nuevoEstado\": \"Finalizado\"\n}",
@@ -1269,7 +1269,7 @@
       "name": "04 · Cerrar sesión del docente",
       "item": [
         {
-          "name": "Cerrar sesión",
+          "name": "22 · Cerrar sesión",
           "request": {
             "method": "POST",
             "auth": {
@@ -1283,7 +1283,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/personal/cerrar-sesion",
-            "description": "DESPUÉS de 01–04. Conserva accessToken para 05-02."
+            "description": "Respuesta esperada HTTP 204."
           },
           "event": [
             {
@@ -1313,7 +1313,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset(\"accessToken\");",
+                  "  pm.collectionVariables.unset(\"tokenDocente\");",
+                  "}"
                 ]
               }
             }
