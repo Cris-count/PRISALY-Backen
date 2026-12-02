@@ -10,11 +10,12 @@ import com.prisaly.m3.api.TituloCasoEstudiantilPort;
 import com.prisaly.m4.api.ConsultaProgramacionNoDisponibleException;
 import com.prisaly.m4.api.ContextoProgramacion;
 import com.prisaly.m4.api.ProgramacionParticipacionPort;
+import com.prisaly.m5.application.OperacionesParticipacion;
+import com.prisaly.m5.application.acceso.AccesoProtegidoParticipacion;
 import com.prisaly.m5.application.acceso.ControlAccesoIntentos;
 import com.prisaly.m5.application.acceso.IdentificadorEstudiante;
 import com.prisaly.m5.application.acceso.Titularidad;
 import com.prisaly.m5.application.port.RepositorioIntentos;
-import com.prisaly.m5.application.servicio.ConsultarExpedienteServicio;
 import com.prisaly.m5.infrastructure.contenido.TituloExpedienteDesdeM3;
 import com.prisaly.m5.presentation.ManejadorErroresM5;
 import java.time.Duration;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.test.web.servlet.MockMvc;
@@ -72,9 +74,11 @@ class ExpedienteIntentoEstudianteControladorTest {
     MockMvc mvc(Optional<IdentificadorEstudiante> identidad, Titularidad titularidad, ProgramacionParticipacionPort m4,
             TituloCasoEstudiantilPort m3) {
         var control = new ControlAccesoIntentos(() -> identidad, (i, e) -> titularidad);
-        var servicio = new ConsultarExpedienteServicio(control, new TituloExpedienteDesdeM3(repositorio(), m4, m3),
+        var proxy = new AccesoProtegidoParticipacion(control, Mockito.mock(OperacionesParticipacion.class),
+                (i, e) -> { throw new AssertionError(); }, Supplier::get, false,
+                e -> { throw new AssertionError(); }, new TituloExpedienteDesdeM3(repositorio(), m4, m3),
                 accion -> { transacciones++; return accion.get(); });
-        return MockMvcBuilders.standaloneSetup(new ExpedienteIntentoEstudianteControlador(servicio))
+        return MockMvcBuilders.standaloneSetup(new ExpedienteIntentoEstudianteControlador(proxy))
                 .setControllerAdvice(new ManejadorErroresM5()).build();
     }
 

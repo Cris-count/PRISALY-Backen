@@ -6,7 +6,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.prisaly.m4.api.ConsultaProgramacionNoDisponibleException;
+import com.prisaly.m5.application.OperacionesParticipacion;
+import com.prisaly.m5.application.acceso.AccesoProtegidoParticipacion;
+import com.prisaly.m5.application.acceso.ControlAccesoIntentos;
 import com.prisaly.m5.application.acceso.IdentificadorEstudiante;
+import com.prisaly.m5.application.acceso.Titularidad;
+import com.prisaly.m5.application.ExpedienteNoDisponibleException;
 import com.prisaly.m5.application.fase.FaseAcademica;
 import com.prisaly.m5.application.port.ConsultaIntentosPropios;
 import com.prisaly.m5.application.port.ConvocatoriasPropias;
@@ -19,7 +24,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.hamcrest.Matchers;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -34,9 +41,12 @@ class IntentosPropiosEstudianteControladorTest {
 
     MockMvc mvc(Optional<IdentificadorEstudiante> identidad, ConvocatoriasPropias convocatorias,
             List<ConsultaIntentosPropios.Fila> filas) {
-        var servicio = new ConsultarIntentosPropiosServicio(() -> identidad, convocatorias,
+        var servicio = new ConsultarIntentosPropiosServicio(convocatorias,
                 c -> new ConsultaIntentosPropios.Lectura(T, filas), accion -> accion.get());
-        return MockMvcBuilders.standaloneSetup(new IntentosPropiosEstudianteControlador(servicio))
+        var proxy = new AccesoProtegidoParticipacion(new ControlAccesoIntentos(() -> identidad, (i, e) -> Titularidad.AJENO),
+                Mockito.mock(OperacionesParticipacion.class), (i, e) -> { throw new AssertionError(); }, Supplier::get, false,
+                servicio::consultar, (i, e) -> { throw new ExpedienteNoDisponibleException(); }, Supplier::get);
+        return MockMvcBuilders.standaloneSetup(new IntentosPropiosEstudianteControlador(proxy))
                 .setControllerAdvice(new ManejadorErroresM5()).build();
     }
 

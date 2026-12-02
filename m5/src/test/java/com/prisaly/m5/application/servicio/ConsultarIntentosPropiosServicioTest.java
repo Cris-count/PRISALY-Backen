@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.prisaly.m4.api.ConsultaProgramacionNoDisponibleException;
 import com.prisaly.m4.api.ContextoProgramacion;
 import com.prisaly.m4.api.ProgramacionAutenticadaPort;
-import com.prisaly.m5.application.acceso.EstudianteNoIdentificadoException;
+import com.prisaly.m5.application.IntentosPropios;
 import com.prisaly.m5.application.acceso.IdentificadorEstudiante;
 import com.prisaly.m5.application.fase.FaseAcademica;
 import com.prisaly.m5.application.port.ConsultaIntentosPropios;
@@ -50,14 +50,13 @@ class ConsultarIntentosPropiosServicioTest {
         };
     }
 
-    ConsultarIntentosPropiosServicio servicio(Optional<IdentificadorEstudiante> identidad, ProgramacionAutenticadaPort m4,
-            List<Fila> filas) {
+    ConsultarIntentosPropiosServicio servicio(ProgramacionAutenticadaPort m4, List<Fila> filas) {
         ConsultaIntentosPropios lectura = convocatorias -> {
             consultadas.add(List.copyOf(convocatorias));
             return new ConsultaIntentosPropios.Lectura(T, filas.stream()
                     .filter(f -> convocatorias.contains(f.idConvocatoria())).toList());
         };
-        return new ConsultarIntentosPropiosServicio(() -> identidad, new ConvocatoriasPropiasDesdeM4(m4), lectura,
+        return new ConsultarIntentosPropiosServicio(new ConvocatoriasPropiasDesdeM4(m4), lectura,
                 accion -> { transacciones++; return accion.get(); });
     }
 
@@ -68,8 +67,8 @@ class ConsultarIntentosPropiosServicioTest {
                 T.minusSeconds(600), T.plusSeconds(600), fin ? Optional.of(T.minusSeconds(60)) : Optional.empty());
     }
 
-    Optional<IdentificadorEstudiante> yo() {
-        return Optional.of(new IdentificadorEstudiante(estudiante.toString()));
+    IdentificadorEstudiante yo() {
+        return new IdentificadorEstudiante(estudiante.toString());
     }
 
     @Test
@@ -77,16 +76,16 @@ class ConsultarIntentosPropiosServicioTest {
         var primero = fila(convA, 1, EstadoIntento.FINALIZADO, FaseAcademica.CUESTIONARIO);
         var repeticion = fila(convA, 2, EstadoIntento.EN_CURSO, FaseAcademica.EXPLORACION);
         var otro = fila(convB, 1, EstadoIntento.EN_CURSO, FaseAcademica.SIN_FASES);
-        var r = servicio(yo(), m4(List.of(contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()),
+        var r = servicio(m4(List.of(contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()),
                 contexto(convB, sesionB, estudiante, "Autorizado", Optional.empty()))),
-                List.of(primero, repeticion, otro)).consultar();
+                List.of(primero, repeticion, otro)).consultar(yo());
 
         assertThat(r.ahoraServidor()).isEqualTo(T);
-        assertThat(r.intentos()).extracting(ConsultarIntentosPropiosServicio.IntentoPropio::idIntento)
+        assertThat(r.intentos()).extracting(IntentosPropios.IntentoPropio::idIntento)
                 .containsExactly(primero.idIntento(), repeticion.idIntento(), otro.idIntento());
-        assertThat(r.intentos()).extracting(ConsultarIntentosPropiosServicio.IntentoPropio::idSesion)
+        assertThat(r.intentos()).extracting(IntentosPropios.IntentoPropio::idSesion)
                 .containsExactly(sesionA, sesionA, sesionB);
-        assertThat(r.intentos()).extracting(ConsultarIntentosPropiosServicio.IntentoPropio::numeroIntento)
+        assertThat(r.intentos()).extracting(IntentosPropios.IntentoPropio::numeroIntento)
                 .containsExactly(1, 2, 1);
         assertThat(transacciones).isEqualTo(1);
     }
@@ -96,14 +95,14 @@ class ConsultarIntentosPropiosServicioTest {
         UUID retirada = UUID.randomUUID();
         UUID pendiente = UUID.randomUUID();
         UUID ajena = UUID.randomUUID();
-        var r = servicio(yo(), m4(List.of(
+        var r = servicio(m4(List.of(
                         contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()),
                         contexto(retirada, sesionB, estudiante, "Autorizado", Optional.of(T)),
                         contexto(pendiente, sesionB, estudiante, "Pendiente", Optional.empty()),
                         contexto(ajena, sesionB, UUID.randomUUID(), "Autorizado", Optional.empty()))),
                 List.of(fila(convA, 1, EstadoIntento.EN_CURSO, null), fila(retirada, 1, EstadoIntento.EN_CURSO, null),
                         fila(pendiente, 1, EstadoIntento.EN_CURSO, null), fila(ajena, 1, EstadoIntento.EN_CURSO, null)))
-                .consultar();
+                .consultar(yo());
         assertThat(consultadas).singleElement().satisfies(c -> assertThat(c).containsExactly(convA));
         assertThat(r.intentos()).singleElement().satisfies(i -> {
             assertThat(i.idConvocatoria()).isEqualTo(convA);
@@ -113,23 +112,15 @@ class ConsultarIntentosPropiosServicioTest {
 
     @Test
     void sinIntentosDevuelveListaVacia() {
-        var r = servicio(yo(), m4(List.of(contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()))),
-                List.of()).consultar();
+        var r = servicio(m4(List.of(contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()))),
+                List.of()).consultar(yo());
         assertThat(r.intentos()).isEmpty();
         assertThat(r.ahoraServidor()).isEqualTo(T);
     }
 
     @Test
-    void sinIdentidadEstudiantilNoConsultaNada() {
-        assertThatThrownBy(() -> servicio(Optional.empty(), m4(List.of()), List.of()).consultar())
-                .isInstanceOf(EstudianteNoIdentificadoException.class);
-        assertThat(consultadas).isEmpty();
-        assertThat(transacciones).isZero();
-    }
-
-    @Test
     void sinElContratoDeM4FallaCerrado503() {
-        assertThatThrownBy(() -> servicio(yo(), null, List.of()).consultar())
+        assertThatThrownBy(() -> servicio(null, List.of()).consultar(yo()))
                 .isInstanceOf(ConsultaProgramacionNoDisponibleException.class);
         assertThat(consultadas).isEmpty();
     }
@@ -138,8 +129,8 @@ class ConsultarIntentosPropiosServicioTest {
     void intentoVencidoEnExploracionSeInformaTalCualSinFinalizarlo() {
         var vencido = new Fila(convA, UUID.randomUUID(), 1, EstadoIntento.EN_CURSO, Optional.empty(),
                 Optional.of(FaseAcademica.EXPLORACION), T.minusSeconds(3600), T.minusSeconds(1), Optional.empty());
-        var r = servicio(yo(), m4(List.of(contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()))),
-                List.of(vencido)).consultar();
+        var r = servicio(m4(List.of(contexto(convA, sesionA, estudiante, "Autorizado", Optional.empty()))),
+                List.of(vencido)).consultar(yo());
         var dto = IntentosPropiosEstudianteControlador.IntentoPropio.class;
         assertThat(r.intentos()).singleElement().satisfies(i -> {
             assertThat(i.estado()).isEqualTo(EstadoIntento.EN_CURSO);

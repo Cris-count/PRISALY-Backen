@@ -1,6 +1,7 @@
 package com.prisaly.m5.presentation.rest;
 
-import com.prisaly.m5.application.servicio.ConsultarIntentosPropiosServicio;
+import com.prisaly.m5.application.IntentosPropios;
+import com.prisaly.m5.application.acceso.AccesoProtegidoParticipacion;
 import com.prisaly.m5.domain.intento.EstadoIntento;
 import java.time.Instant;
 import java.util.List;
@@ -13,7 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * DC-CIERRE-F1-01 C2a: {@code GET /v1/estudiantes/intentos}. Intentos propios de las convocatorias autorizadas y no
- * retiradas del estudiante autenticado. No recibe parámetros; solo lectura; sin calificación ni elegibilidad (C2b).
+ * retiradas del estudiante autenticado. Pasa por el proxy {@link AccesoProtegidoParticipacion} (identidad de M1). No
+ * recibe parámetros; solo lectura; sin calificación ni elegibilidad (C2b).
  */
 @RestController
 @RequestMapping("/v1/estudiantes")
@@ -21,7 +23,7 @@ public class IntentosPropiosEstudianteControlador {
 
     public record IntentoPropio(UUID idConvocatoria, UUID idSesion, UUID idIntento, int numeroIntento, String estado,
             String motivoFinalizacion, String fase, Instant inicio, Instant limiteTemporal, Instant fin) {
-        static IntentoPropio de(ConsultarIntentosPropiosServicio.IntentoPropio i) {
+        static IntentoPropio de(IntentosPropios.IntentoPropio i) {
             return new IntentoPropio(i.idConvocatoria(), i.idSesion(), i.idIntento(), i.numeroIntento(),
                     i.estado() == EstadoIntento.EN_CURSO ? "EnCurso" : "Finalizado",
                     i.motivoFinalizacion().map(Enum::name).orElse(null), i.fase().map(Enum::name).orElse(null),
@@ -32,15 +34,15 @@ public class IntentosPropiosEstudianteControlador {
     public record IntentosPropiosResponse(Instant ahoraServidor, List<IntentoPropio> intentos) {
     }
 
-    private final ConsultarIntentosPropiosServicio consulta;
+    private final AccesoProtegidoParticipacion acceso;
 
-    public IntentosPropiosEstudianteControlador(ConsultarIntentosPropiosServicio consulta) {
-        this.consulta = consulta;
+    public IntentosPropiosEstudianteControlador(AccesoProtegidoParticipacion acceso) {
+        this.acceso = acceso;
     }
 
     @GetMapping("/intentos")
     public ResponseEntity<IntentosPropiosResponse> listar() {
-        var propios = consulta.consultar();
+        IntentosPropios propios = acceso.consultarIntentosPropios();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new IntentosPropiosResponse(
                 propios.ahoraServidor(), propios.intentos().stream().map(IntentoPropio::de).toList()));
     }

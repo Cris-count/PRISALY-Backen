@@ -52,6 +52,15 @@ public final class ControlAccesoIntentos {
     }
 
     /**
+     * DC-CIERRE-F1-01 C2a: estudiante autenticado (M1) para una consulta sin intento concreto. No recibe identificadores.
+     *
+     * @throws EstudianteNoIdentificadoException si no hay estudiante autenticado
+     */
+    public IdentificadorEstudiante estudianteActual() {
+        return identidad.actual().orElseThrow(EstudianteNoIdentificadoException::new);
+    }
+
+    /**
      * Verificación previa a iniciar o reanudar: estudiante autenticado (M1) y
      * titular de la convocatoria (M4). No evalúa elegibilidad.
      *
