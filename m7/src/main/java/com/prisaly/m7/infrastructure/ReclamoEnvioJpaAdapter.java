@@ -21,7 +21,14 @@ public class ReclamoEnvioJpaAdapter implements ReclamoEnvioPort {
 
     private final EntityManager em;
 
+    private final Instant enviarDesde;
+
     public ReclamoEnvioJpaAdapter(EntityManager em) {
+        this(em, null);
+    }
+
+    public ReclamoEnvioJpaAdapter(EntityManager em, Instant enviarDesde) {
+        this.enviarDesde = enviarDesde;
         this.em = Objects.requireNonNull(em, "em");
     }
 
@@ -44,12 +51,15 @@ public class ReclamoEnvioJpaAdapter implements ReclamoEnvioPort {
                         SELECT e."idEnvioCorreo", e."numeroIntentos", e."ultimoError"
                         FROM "EnvioCorreo" e
                         WHERE e."estadoEnvio" = :pendiente
+                          AND (:aplicarCorte = false OR e."fechaCreacion" >= :enviarDesde)
                           AND (e."proximoReintento" IS NULL OR e."proximoReintento" <= now())
                         ORDER BY e."fechaCreacion"
                         FOR UPDATE OF e SKIP LOCKED
                         LIMIT :lote
                         """)
                 .setParameter("pendiente", EstadoEnvioCorreo.PENDIENTE)
+                .setParameter("aplicarCorte", enviarDesde != null)
+                .setParameter("enviarDesde", enviarDesde == null ? Instant.EPOCH : enviarDesde)
                 .setParameter("lote", lote)
                 .getResultList();
 

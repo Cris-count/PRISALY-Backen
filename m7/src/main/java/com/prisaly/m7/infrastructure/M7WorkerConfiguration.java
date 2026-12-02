@@ -6,6 +6,7 @@ import com.prisaly.m7.application.ProveedorCorreoPort;
 import com.prisaly.m7.application.ReclamoEnvioPort;
 import jakarta.persistence.EntityManager;
 import java.time.Duration;
+import java.time.Instant;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,8 +25,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class M7WorkerConfiguration {
 
     @Bean
-    ReclamoEnvioPort reclamoEnvioM7(EntityManager em) {
-        return new ReclamoEnvioJpaAdapter(em);
+    ReclamoEnvioPort reclamoEnvioM7(EntityManager em, Environment entorno) {
+        String desde = entorno.getProperty("prisaly.m7.worker.enviar-desde");
+        return new ReclamoEnvioJpaAdapter(em, desde == null ? null : Instant.parse(desde));
     }
 
     @Bean

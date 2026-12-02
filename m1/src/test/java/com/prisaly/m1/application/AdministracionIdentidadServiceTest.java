@@ -51,6 +51,21 @@ class AdministracionIdentidadServiceTest {
     }
 
     @Test
+    void altaCompartidaSoloAdmiteDocentesYAdministradoresActivosSinVinculoEstudiantil() {
+        var servicio = servicio("DOCENTE");
+        actual("Docente", "Activo");
+        assertEquals(ADMIN, servicio.exigirDocenteOAdministradorParaAltaEstudiante());
+        actual("ADMINISTRADOR", "Activo");
+        assertEquals(ADMIN, servicio.exigirDocenteOAdministradorParaAltaEstudiante());
+        actual("ESTUDIANTE", "Activo");
+        assertEquals("FORBIDDEN", codigo(servicio::exigirDocenteOAdministradorParaAltaEstudiante));
+        actual("Docente", "Inactivo");
+        assertEquals("FORBIDDEN", codigo(servicio::exigirDocenteOAdministradorParaAltaEstudiante));
+        actual("Docente", "Activo");
+        when(usuarios.esCuentaEstudiante(ADMIN)).thenReturn(true);
+        assertEquals("FORBIDDEN", codigo(servicio::exigirDocenteOAdministradorParaAltaEstudiante));
+    }
+    @Test
     void sinIdentidadEsNoAutenticado() {
         assertEquals("UNAUTHENTICATED", codigo(() -> servicio("").roles()));
     }

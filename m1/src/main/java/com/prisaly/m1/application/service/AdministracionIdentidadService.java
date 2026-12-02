@@ -70,6 +70,23 @@ public class AdministracionIdentidadService {
         return actual.userId();
     }
 
+    @Value("${prisaly.m1.alta-estudiantes.rol-docente-adicional:}")
+    private String rolDocenteAdicional;
+
+    public UUID exigirDocenteOAdministradorParaAltaEstudiante() {
+        AuthenticatedUser actual = identidad.currentUser();
+        if (actual == null || actual.userId() == null) {
+            throw new IdentityDomainException("UNAUTHENTICATED", "Authentication required");
+        }
+        String rol = actual.roleName();
+        boolean permitido = PoliticaPermisos.ROL_ADMINISTRADOR.equals(rol)
+                || (rol != null && !rol.isBlank()
+                    && (rol.equalsIgnoreCase(rolDocente) || rol.equalsIgnoreCase(rolDocenteAdicional)));
+        if (!permitido || !"Activo".equalsIgnoreCase(actual.accountStatus()) || usuarios.esCuentaEstudiante(actual.userId())) {
+            throw new IdentityDomainException("FORBIDDEN", "Se requiere un docente o administrador activo");
+        }
+        return actual.userId();
+    }
     @Transactional(readOnly = true)
     public List<Rol> roles() {
         exigirAdministrador();
