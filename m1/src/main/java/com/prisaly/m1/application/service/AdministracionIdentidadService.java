@@ -74,6 +74,27 @@ public class AdministracionIdentidadService {
     private String rolDocenteAdicional;
 
     public UUID exigirDocenteOAdministradorParaAltaEstudiante() {
+        return docenteOAdministradorActivo().userId();
+    }
+
+    /** Permission an active teacher needs to look up students: the one M4 requires to convoke them. */
+    public static final String PERMISO_GESTIONAR_SESION = "GESTIONAR_SESION";
+
+    /**
+     * DC-CIERRE-DOCENTE-02: looking up students is for whoever convokes them. An active administrator, or an active
+     * teacher holding {@value #PERMISO_GESTIONAR_SESION} (the permission M4 checks before convoking). A teacher without
+     * it gets 403, as in M4.
+     */
+    public UUID exigirPersonalQueConvocaEstudiantes() {
+        AuthenticatedUser actual = docenteOAdministradorActivo();
+        if (!PoliticaPermisos.ROL_ADMINISTRADOR.equals(actual.roleName())
+                && !identidad.hasPermission(actual.userId(), PERMISO_GESTIONAR_SESION)) {
+            throw new IdentityDomainException("FORBIDDEN", "Se requiere el permiso de gestionar sesiones");
+        }
+        return actual.userId();
+    }
+
+    private AuthenticatedUser docenteOAdministradorActivo() {
         AuthenticatedUser actual = identidad.currentUser();
         if (actual == null || actual.userId() == null) {
             throw new IdentityDomainException("UNAUTHENTICATED", "Authentication required");
@@ -85,8 +106,9 @@ public class AdministracionIdentidadService {
         if (!permitido || !"Activo".equalsIgnoreCase(actual.accountStatus()) || usuarios.esCuentaEstudiante(actual.userId())) {
             throw new IdentityDomainException("FORBIDDEN", "Se requiere un docente o administrador activo");
         }
-        return actual.userId();
+        return actual;
     }
+
     @Transactional(readOnly = true)
     public List<Rol> roles() {
         exigirAdministrador();

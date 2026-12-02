@@ -110,24 +110,26 @@ class AltaEstudianteServiceTest {
     }
 
     @Test
-    void busquedaDelPersonalExigeDocenteOAdministradorYLimitaResultados() {
+    void busquedaDelPersonalExigeQuienConvocaYLimitaResultados() {
         var fila = new EstudianteRegistrado(UUID.randomUUID(), UUID.randomUUID(), "Ana", "a@prisaly.test", "Activo");
         when(estudiantes.buscar("ana", AltaEstudianteService.LIMITE_BUSQUEDA_PERSONAL)).thenReturn(List.of(fila));
         assertEquals(List.of(fila), servicio.buscarPorPersonal("  ana "));
-        verify(administracion).exigirDocenteOAdministradorParaAltaEstudiante();
-        when(estudiantes.buscar("", AltaEstudianteService.LIMITE_BUSQUEDA_PERSONAL)).thenReturn(List.of());
-        assertEquals(List.of(), servicio.buscarPorPersonal(null));
+        verify(administracion).exigirPersonalQueConvocaEstudiantes();
+        org.mockito.Mockito.verify(administracion, org.mockito.Mockito.never())
+                .exigirDocenteOAdministradorParaAltaEstudiante();
     }
 
     @Test
-    void busquedaDelPersonalRechazaSinPermisoOTextoLargoSinConsultar() {
-        when(administracion.exigirDocenteOAdministradorParaAltaEstudiante())
-                .thenThrow(new IdentityDomainException("FORBIDDEN", "Se requiere un docente o administrador activo"));
+    void busquedaDelPersonalRechazaSinPermisoOTextoFueraDeRangoSinConsultar() {
+        when(administracion.exigirPersonalQueConvocaEstudiantes())
+                .thenThrow(new IdentityDomainException("FORBIDDEN", "Se requiere el permiso de gestionar sesiones"));
         assertEquals("FORBIDDEN", assertThrows(IdentityDomainException.class,
                 () -> servicio.buscarPorPersonal("ana")).code());
         org.mockito.Mockito.reset(administracion);
-        assertEquals("VALIDATION_ERROR", assertThrows(IdentityDomainException.class,
-                () -> servicio.buscarPorPersonal("x".repeat(101))).code());
+        for (String texto : new String[] {null, "", " a ", "x".repeat(101)}) {
+            assertEquals("VALIDATION_ERROR", assertThrows(IdentityDomainException.class,
+                    () -> servicio.buscarPorPersonal(texto)).code(), String.valueOf(texto));
+        }
         org.mockito.Mockito.verifyNoInteractions(estudiantes);
     }
 

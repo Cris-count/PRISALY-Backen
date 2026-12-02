@@ -201,15 +201,27 @@ class AltaEstudiantesHttpIT {
         var listado = send("GET", "/m4/sesiones/" + sesion + "/convocatorias", tokenDocente, null);
         assertEquals(200, listado.statusCode(), listado.body());
         assertTrue(listado.body().contains(estudiante.toString()), listado.body());
+        // DC-CIERRE-DOCENTE-02: the owner sees who was convoked, by name and email, after any reload.
+        JsonNode fila = json.readTree(listado.body()).get(0);
+        assertEquals("Convocable QA", fila.get("estudianteNombre").asText(), listado.body());
+        assertTrue(fila.get("estudianteCorreo").asText().endsWith("@prisaly.test"), listado.body());
+        assertFalse(listado.body().toLowerCase().contains("idusuario"), listado.body());
     }
 
     /** DC-CIERRE-DOCENTE-01: the teacher registers and finds students by name or email, without identifiers. */
     @Test
     void elDocenteRegistraYBuscaEstudiantesPorNombreOCorreoConCamposMinimos() throws Exception {
         String correoDocente = "doc." + UUID.randomUUID() + "@prisaly.test";
-        catalog.registerUser("Docente IT", correoDocente, CLAVE, ROL_DOCENTE);
+        UUID docente = catalog.registerUser("Docente IT", correoDocente, CLAVE, ROL_DOCENTE).getIdUsuario();
         String tokenDocente = login(correoDocente, CLAVE);
         String marca = UUID.randomUUID().toString().substring(0, 8);
+        // DC-CIERRE-DOCENTE-02: without GESTIONAR_SESION (the permission M4 requires to convoke) a teacher cannot search.
+        error(send("GET", "/v1/personal/estudiantes?q=" + marca, tokenDocente, null), 403, "FORBIDDEN");
+        int gestionar = jdbc.queryForObject("SELECT \"idPermiso\" FROM \"Permiso\" WHERE \"codigo\"='GESTIONAR_SESION'",
+                Integer.class);
+        assertEquals(200, send("PUT", "/v1/admin/usuarios/" + docente + "/permisos/" + gestionar, tokenAdmin, null)
+                .statusCode());
+        tokenDocente = login(correoDocente, CLAVE);
         String c = "busca." + marca + "@prisaly.test";
         var alta = send("POST", "/v1/personal/estudiantes", tokenDocente,
                 "{\"nombre\":\"Lucía Buscable " + marca + "\",\"correo\":\"" + c + "\"}");
@@ -229,14 +241,16 @@ class AltaEstudiantesHttpIT {
             assertEquals(4, items.get(0).size(), "idEstudiante, nombre, correo, estado; no idUsuario");
             assertFalse(r.body().toLowerCase().contains("idusuario"), r.body());
         }
-        // LIKE wildcards are literals; an empty query lists at most 20.
+        // LIKE wildcards are literals; a broad query returns at most 20; the roster cannot be listed without text.
         assertEquals(0, json.readTree(send("GET", "/v1/personal/estudiantes?q=%25" + marca + "%25zz", tokenDocente, null)
                 .body()).get("items").size());
         assertEquals(0, json.readTree(send("GET", "/v1/personal/estudiantes?q=_____" + marca + "x", tokenDocente, null)
                 .body()).get("items").size());
-        var todos = send("GET", "/v1/personal/estudiantes", tokenDocente, null);
-        assertEquals(200, todos.statusCode(), todos.body());
-        assertTrue(json.readTree(todos.body()).get("items").size() <= 20);
+        var amplia = send("GET", "/v1/personal/estudiantes?q=prisaly", tokenDocente, null);
+        assertEquals(200, amplia.statusCode(), amplia.body());
+        assertTrue(json.readTree(amplia.body()).get("items").size() <= 20);
+        error(send("GET", "/v1/personal/estudiantes", tokenDocente, null), 400, "VALIDATION_ERROR");
+        error(send("GET", "/v1/personal/estudiantes?q=a", tokenDocente, null), 400, "VALIDATION_ERROR");
         // Teachers are not listed, and only active staff may search.
         assertEquals(0, json.readTree(send("GET", "/v1/personal/estudiantes?q=" + correoDocente, tokenDocente, null)
                 .body()).get("items").size());
