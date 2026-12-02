@@ -8,6 +8,7 @@ import com.prisaly.m5.application.fase.SinFasesException;
 import com.prisaly.m4.api.ConsultaProgramacionNoDisponibleException;
 import com.prisaly.m5.application.ConvocatoriaNoEncontradaException;
 import com.prisaly.m5.application.ContenidoIntentoNoDisponibleException;
+import com.prisaly.m5.application.ExpedienteNoDisponibleException;
 import com.prisaly.m5.application.DatoAplicacionInvalidoException;
 import com.prisaly.m5.application.IntentoNoEncontradoException;
 import com.prisaly.m5.application.LimiteTemporalVencidoException;
@@ -99,6 +100,10 @@ public final class TraductorErroresM5 {
         }
         if (error instanceof RepeticionNoHabilitadaException e) {
             return error(409, "REPETICION_NO_HABILITADA", e.getMessage());
+        }
+        // DC-CIERRE-F1-01 C1: el caso del intento no existe o no tiene título publicable.
+        if (error instanceof ExpedienteNoDisponibleException e) {
+            return error(404, "EXPEDIENTE_NO_DISPONIBLE", e.getMessage());
         }
         if (error instanceof IntentoNoEncontradoException e) {
             return error(404, "INTENTO_NO_ENCONTRADO", e.getMessage());

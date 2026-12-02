@@ -1,6 +1,10 @@
 package com.prisaly.m5.application.acceso;
 
 import com.prisaly.m5.application.DatoAplicacionInvalidoException;
+import com.prisaly.m5.application.ExpedienteIntento;
+import com.prisaly.m5.application.IntentosPropios;
+import java.util.UUID;
+import java.util.function.BiFunction;
 import com.prisaly.m5.application.ContenidoIntento;
 import com.prisaly.m5.application.port.ConsultaContenidoIntento;
 import java.util.function.Function;
@@ -40,6 +44,11 @@ public final class AccesoProtegidoParticipacion implements OperacionesParticipac
     private final Function<Supplier<ContenidoIntento>, ContenidoIntento> lecturaContenido;
     /** Disponibilidad de las operaciones candidatas P1–P4 (DC-BE-SIM-B1-B2A-CORRECCION-26, QA-B25-01). */
     private final boolean operacionesCandidatas;
+    /** DC-CIERRE-F1-01 C2a: intentos propios del estudiante ya identificado (lectura sin bloqueo). */
+    private final Function<IdentificadorEstudiante, IntentosPropios> intentosPropios;
+    /** DC-CIERRE-F1-01 C1: título publicable del caso del intento, ya verificada la titularidad. */
+    private final BiFunction<ReferenciaIntento, IdentificadorEstudiante, String> tituloExpediente;
+    private final Function<Supplier<ExpedienteIntento>, ExpedienteIntento> lecturaExpediente;
 
     public AccesoProtegidoParticipacion(ControlAccesoIntentos control, OperacionesParticipacion operaciones) {
         this(control, operaciones,
@@ -63,7 +72,26 @@ public final class AccesoProtegidoParticipacion implements OperacionesParticipac
             ConsultaContenidoIntento contenido,
             Function<Supplier<ContenidoIntento>, ContenidoIntento> lecturaContenido,
             boolean operacionesCandidatas) {
-        if (control == null || operaciones == null || contenido == null || lecturaContenido == null) {
+        this(control, operaciones, contenido, lecturaContenido, operacionesCandidatas,
+                ConsultasF1NoDisponibles.INTENTOS_PROPIOS,
+                ConsultasF1NoDisponibles.TITULO_EXPEDIENTE,
+                Supplier::get);
+    }
+
+    /**
+     * DC-CIERRE-F1-01: con las consultas C2a (intentos propios) y C1 (expediente). Sin ellas fallan cerradas (503 y 404).
+     *
+     * @param lecturaExpediente frontera de solo lectura en la que comparten instantánea la titularidad y el título
+     */
+    public AccesoProtegidoParticipacion(ControlAccesoIntentos control, OperacionesParticipacion operaciones,
+            ConsultaContenidoIntento contenido,
+            Function<Supplier<ContenidoIntento>, ContenidoIntento> lecturaContenido,
+            boolean operacionesCandidatas,
+            Function<IdentificadorEstudiante, IntentosPropios> intentosPropios,
+            BiFunction<ReferenciaIntento, IdentificadorEstudiante, String> tituloExpediente,
+            Function<Supplier<ExpedienteIntento>, ExpedienteIntento> lecturaExpediente) {
+        if (control == null || operaciones == null || contenido == null || lecturaContenido == null
+                || intentosPropios == null || tituloExpediente == null || lecturaExpediente == null) {
             throw new DatoAplicacionInvalidoException("El acceso protegido requiere control y operaciones");
         }
         this.control = control;
@@ -71,6 +99,29 @@ public final class AccesoProtegidoParticipacion implements OperacionesParticipac
         this.contenido = contenido;
         this.lecturaContenido = lecturaContenido;
         this.operacionesCandidatas = operacionesCandidatas;
+        this.intentosPropios = intentosPropios;
+        this.tituloExpediente = tituloExpediente;
+        this.lecturaExpediente = lecturaExpediente;
+    }
+
+    /**
+     * DC-CIERRE-F1-01 C2a: todos los intentos del estudiante autenticado (M1) en sus convocatorias autorizadas y no
+     * retiradas (M4). No recibe identificadores, no escribe y no evalúa elegibilidad, repetición ni calificación.
+     */
+    public IntentosPropios consultarIntentosPropios() {
+        return intentosPropios.apply(control.estudianteActual());
+    }
+
+    /**
+     * DC-CIERRE-F1-01 C1: título del caso del intento con la misma verificación que {@link #consultarContenido}
+     * (identidad y titularidad), en la misma instantánea que la lectura. No pasa por las fases: responde en exploración,
+     * cuestionario, sin fases y con el intento finalizado; D-SIM-2 y D-SIM-10 siguen en sus rutas.
+     */
+    public ExpedienteIntento consultarExpediente(ReferenciaIntento intento) {
+        return lecturaExpediente.apply(() -> {
+            IdentificadorEstudiante estudiante = control.verificar(intento);
+            return new ExpedienteIntento(UUID.fromString(intento.valor()), tituloExpediente.apply(intento, estudiante));
+        });
     }
 
     /** Identidad/titularidad y lectura académica comparten el snapshot abierto por el ensamblaje. */

@@ -49,6 +49,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import com.prisaly.m5.application.PersistenciaIntentoException;
+import com.prisaly.m5.application.servicio.ConsultarIntentosPropiosServicio;
+import com.prisaly.m5.application.ExpedienteNoDisponibleException;
+import com.prisaly.m5.application.IntentosPropios;
+import com.prisaly.m5.application.ReferenciaIntento;
+import com.prisaly.m5.application.acceso.IdentificadorEstudiante;
+import com.prisaly.m5.infrastructure.contenido.TituloExpedienteDesdeM3;
+import com.prisaly.m3.api.TituloCasoEstudiantilPort;
+import com.prisaly.m5.infrastructure.persistencia.ConsultaIntentosPropiosJdbc;
+import com.prisaly.m5.infrastructure.programacion.ConvocatoriasPropiasDesdeM4;
 
 import java.util.function.Consumer;
 
@@ -115,6 +125,7 @@ public class ConfiguracionParticipacion {
             ObjectProvider<GuionNarrativoEstudiantilPort> guiones,
             ObjectProvider<JdbcTemplate> jdbc,
             ObjectProvider<ProgramacionAutenticadaPort> autenticada,
+            ObjectProvider<TituloCasoEstudiantilPort> titulos,
             @Value("${" + PROPIEDAD_FASES + ":false}") boolean fasesHabilitadas) {
         return ensamblar(
                 repositorio,
@@ -133,7 +144,50 @@ public class ConfiguracionParticipacion {
                         identidad),
                 consultaContenido(repositorio, programacion, contenido),
                 fases(fasesHabilitadas, identidad, programacion.getIfAvailable(), guiones.getIfAvailable(),
-                        jdbc.getIfAvailable()));
+                        jdbc.getIfAvailable()),
+                intentosPropios(autenticada.getIfAvailable(), jdbc.getIfAvailable(), transacciones, fasesHabilitadas),
+                tituloExpediente(repositorio, programacion.getIfAvailable(), titulos.getIfAvailable()));
+    }
+
+    /**
+     * DC-CIERRE-F1-01 C2a: intentos propios en lectura sin bloqueo (solo lectura, REPEATABLE READ). Las convocatorias salen
+     * de M4; sin ese contrato responde 503 y sin JDBC falla cerrado. {@code fase} solo se publica con
+     * {@value #PROPIEDAD_FASES}=true; si no, ninguna sentencia toca {@code "FaseIntento"}.
+     */
+    static java.util.function.Function<IdentificadorEstudiante, IntentosPropios> intentosPropios(
+            ProgramacionAutenticadaPort autenticada, JdbcTemplate jdbc, PlatformTransactionManager transacciones,
+            boolean fasesHabilitadas) {
+        com.prisaly.m5.application.port.ConsultaIntentosPropios lectura = jdbc == null
+                ? convocatorias -> {
+                    throw new PersistenciaIntentoException("La consulta de intentos propios no está disponible");
+                }
+                : new ConsultaIntentosPropiosJdbc(jdbc, fasesHabilitadas);
+        TransactionTemplate soloLectura = soloLectura(transacciones);
+        return new ConsultarIntentosPropiosServicio(new ConvocatoriasPropiasDesdeM4(autenticada), lectura,
+                accion -> java.util.Objects.requireNonNull(soloLectura.execute(estado -> accion.get())))::consultar;
+    }
+
+    /**
+     * DC-CIERRE-F1-01 C1: título del caso por el vínculo M5 → M4 → M3 con la proyección mínima de M3. Sin la consulta de
+     * M4 responde 503; sin la proyección de M3, 404 {@code EXPEDIENTE_NO_DISPONIBLE}.
+     */
+    static java.util.function.BiFunction<ReferenciaIntento, IdentificadorEstudiante, String> tituloExpediente(
+            RepositorioIntentos repositorio, ProgramacionParticipacionPort m4, TituloCasoEstudiantilPort m3) {
+        if (m4 == null) {
+            return (intento, estudiante) -> { throw new ConsultaProgramacionNoDisponibleException(); };
+        }
+        if (m3 == null) {
+            return (intento, estudiante) -> { throw new ExpedienteNoDisponibleException(); };
+        }
+        return new TituloExpedienteDesdeM3(repositorio, m4, m3);
+    }
+
+    private static TransactionTemplate soloLectura(PlatformTransactionManager transacciones) {
+        TransactionTemplate t = new TransactionTemplate(transacciones);
+        t.setReadOnly(true);
+        t.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        t.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return t;
     }
 
     /**
@@ -266,6 +320,26 @@ public class ConfiguracionParticipacion {
             Consumer<ReferenciaConvocatoria> coordinacion,
             ConsultaContenidoIntento contenido,
             Optional<FasesIntento> fases) {
+        return ensamblar(repositorio, participaciones, transacciones, identidad, titularidad, elegibilidad,
+                limiteTemporal, coordinacion, contenido, fases,
+                estudiante -> { throw new ConsultaProgramacionNoDisponibleException(); },
+                (intento, estudiante) -> { throw new ExpedienteNoDisponibleException(); });
+    }
+
+    /** DC-CIERRE-F1-01: el mismo ensamblado con las consultas C2a (intentos propios) y C1 (expediente) tras el proxy. */
+    static AccesoProtegidoParticipacion ensamblar(
+            RepositorioIntentos repositorio,
+            RepositorioParticipaciones participaciones,
+            PlatformTransactionManager transacciones,
+            IdentidadEstudianteActual identidad,
+            TitularidadIntentos titularidad,
+            ElegibilidadInicio elegibilidad,
+            LimiteTemporalInicio limiteTemporal,
+            Consumer<ReferenciaConvocatoria> coordinacion,
+            ConsultaContenidoIntento contenido,
+            Optional<FasesIntento> fases,
+            java.util.function.Function<IdentificadorEstudiante, IntentosPropios> intentosPropios,
+            java.util.function.BiFunction<ReferenciaIntento, IdentificadorEstudiante, String> tituloExpediente) {
         ParticipacionFacade fachada = fachada(repositorio, participaciones, elegibilidad, limiteTemporal, fases);
         // D-SIM-2 (DC-BE-SIM-B2B-B3-32): con fases, toda lectura de preguntas (GET /contenido y la completitud P4) pasa
         // antes por la fase del intento, en la misma instantánea y después de la titularidad. Sin fases, sin cambios.
@@ -277,11 +351,15 @@ public class ConfiguracionParticipacion {
         lecturaContenido.setReadOnly(true);
         lecturaContenido.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         lecturaContenido.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        TransactionTemplate lecturaExpediente = soloLectura(transacciones);
         return new AccesoProtegidoParticipacion(
                 new ControlAccesoIntentos(identidad, titularidad),
                 new FachadaParticipacionTransaccional(fachada, transacciones, coordinacion),
                 preguntas,
                 accion -> java.util.Objects.requireNonNull(lecturaContenido.execute(estado -> accion.get())),
-                fases.isPresent()); // QA-B25-01: P1–P4 solo existen si se construyeron las fases
+                fases.isPresent(), // QA-B25-01: P1–P4 solo existen si se construyeron las fases
+                intentosPropios,
+                tituloExpediente,
+                accion -> java.util.Objects.requireNonNull(lecturaExpediente.execute(estado -> accion.get())));
     }
 }
