@@ -202,4 +202,45 @@ class AltaEstudiantesHttpIT {
         assertEquals(200, listado.statusCode(), listado.body());
         assertTrue(listado.body().contains(estudiante.toString()), listado.body());
     }
+
+    /** DC-CIERRE-DOCENTE-01: the teacher registers and finds students by name or email, without identifiers. */
+    @Test
+    void elDocenteRegistraYBuscaEstudiantesPorNombreOCorreoConCamposMinimos() throws Exception {
+        String correoDocente = "doc." + UUID.randomUUID() + "@prisaly.test";
+        catalog.registerUser("Docente IT", correoDocente, CLAVE, ROL_DOCENTE);
+        String tokenDocente = login(correoDocente, CLAVE);
+        String marca = UUID.randomUUID().toString().substring(0, 8);
+        String c = "busca." + marca + "@prisaly.test";
+        var alta = send("POST", "/v1/personal/estudiantes", tokenDocente,
+                "{\"nombre\":\"Lucía Buscable " + marca + "\",\"correo\":\"" + c + "\"}");
+        assertEquals(201, alta.statusCode(), alta.body());
+        String estudiante = json.readTree(alta.body()).get("idEstudiante").asText();
+        error(send("POST", "/v1/personal/estudiantes", tokenDocente,
+                "{\"nombre\":\"Duplicada\",\"correo\":\"" + c.toUpperCase() + "\"}"), 409, "DUPLICATE_EMAIL");
+
+        for (String q : new String[] {"buscable%20" + marca.toUpperCase(), "BUSCA." + marca}) {
+            var r = send("GET", "/v1/personal/estudiantes?q=" + q, tokenDocente, null);
+            assertEquals(200, r.statusCode(), r.body());
+            assertTrue(r.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
+            JsonNode items = json.readTree(r.body()).get("items");
+            assertEquals(1, items.size(), r.body());
+            assertEquals(estudiante, items.get(0).get("idEstudiante").asText());
+            assertEquals(c, items.get(0).get("correo").asText());
+            assertEquals(4, items.get(0).size(), "idEstudiante, nombre, correo, estado; no idUsuario");
+            assertFalse(r.body().toLowerCase().contains("idusuario"), r.body());
+        }
+        // LIKE wildcards are literals; an empty query lists at most 20.
+        assertEquals(0, json.readTree(send("GET", "/v1/personal/estudiantes?q=%25" + marca + "%25zz", tokenDocente, null)
+                .body()).get("items").size());
+        assertEquals(0, json.readTree(send("GET", "/v1/personal/estudiantes?q=_____" + marca + "x", tokenDocente, null)
+                .body()).get("items").size());
+        var todos = send("GET", "/v1/personal/estudiantes", tokenDocente, null);
+        assertEquals(200, todos.statusCode(), todos.body());
+        assertTrue(json.readTree(todos.body()).get("items").size() <= 20);
+        // Teachers are not listed, and only active staff may search.
+        assertEquals(0, json.readTree(send("GET", "/v1/personal/estudiantes?q=" + correoDocente, tokenDocente, null)
+                .body()).get("items").size());
+        error(send("GET", "/v1/personal/estudiantes?q=" + marca, null, null), 401, "UNAUTHENTICATED");
+        error(send("GET", "/v1/personal/estudiantes?q=" + "x".repeat(101), tokenDocente, null), 400, "VALIDATION_ERROR");
+    }
 }

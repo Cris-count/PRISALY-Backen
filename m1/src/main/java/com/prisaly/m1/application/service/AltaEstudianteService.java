@@ -78,6 +78,22 @@ public class AltaEstudianteService {
         return estudiantes.buscarPorCorreo(correo);
     }
 
+    /** DC-CIERRE-DOCENTE-01: maximum rows returned by the staff search. */
+    public static final int LIMITE_BUSQUEDA_PERSONAL = 20;
+
+    /**
+     * DC-CIERRE-DOCENTE-01: an active teacher or administrator searches students by name or email to register or
+     * convoke them without typing identifiers. Same check as {@link #altaPorPersonal}; read only.
+     */
+    public List<EstudianteRegistrado> buscarPorPersonal(String texto) {
+        administracion.exigirDocenteOAdministradorParaAltaEstudiante();
+        String t = texto == null ? "" : texto.trim();
+        if (t.length() > 100) {
+            throw new IdentityDomainException("VALIDATION_ERROR", "El texto de búsqueda admite 100 caracteres");
+        }
+        return estudiantes.buscar(t, LIMITE_BUSQUEDA_PERSONAL);
+    }
+
     private static void auditarAlConfirmar(UUID usuario, UUID estudiante, UUID actor) {
         Runnable linea = () -> auditoria.info(
                 "AUDITORIA_IDENTIDAD accion=ALTA_ESTUDIANTE usuario={} estudiante={} actor={} credencial=NINGUNA",
