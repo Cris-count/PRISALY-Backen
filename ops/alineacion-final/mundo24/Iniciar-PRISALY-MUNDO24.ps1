@@ -6,6 +6,8 @@
 # La señalización y Unreal se crean con Win32_Process.Create (WMI): no son hijos de la consola ni de ninguna sesión,
 # así que siguen en marcha al cerrarlas. Para detener: Detener-PRISALY-MUNDO24.ps1.
 # -Paquete <carpeta>: usa el paquete Windows autónomo (<carpeta>\Windows) en lugar del proyecto con el editor.
+# -ComposeAdicional <archivo[,archivo]>: Compose extra de la carpeta -Qa, aplicados después de los tres base en el mismo
+#   `up` (p. ej. compose.correo-gmail.yaml, DC-CORREO-REAL-01-R1). Sin él, la orden es idéntica a la anterior.
 param(
   [string]$Qa = 'C:\Users\Heiner\prisaly-narrativa-qa',
   [string]$Wilbur = 'C:\Users\Heiner\prisaly-ps2\infra\PixelStreamingInfrastructure-UE5.8-0.1.0\SignallingWebServer',
@@ -14,7 +16,8 @@ param(
   [string]$Motor = 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe',
   [ValidateSet('d3d11', 'd3d12')][string]$Rhi = 'd3d11',
   [string]$Paquete = '',
-  [int]$EsperaUnrealSeg = 900
+  [int]$EsperaUnrealSeg = 900,
+  [string[]]$ComposeAdicional = @()
 )
 $ErrorActionPreference = 'Stop'
 function Paso($t) { Write-Host "`n== $t" -ForegroundColor Cyan }
@@ -27,9 +30,12 @@ function Escucha($puerto) { @(Get-NetTCPConnection -State Listen -LocalPort $pue
 
 Paso 'Docker (QA narrativo)'
 docker info --format '{{.ServerVersion}}' *> $null; if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop no está en marcha: ábrelo y repite.' }
+$archivos = @('compose.yaml', 'compose.narrativa.yaml', 'compose.integracion.yaml') + @($ComposeAdicional | Where-Object { $_ })
+foreach ($a in $archivos) { if (-not (Test-Path -LiteralPath (Join-Path $Qa $a))) { throw "Falta el archivo Compose $a en $Qa." } }
+$compose = @('compose', '-p', 'prisaly-narrativa-qa'); foreach ($a in $archivos) { $compose += @('-f', $a) }
 Push-Location $Qa
 try {
-  docker compose -p prisaly-narrativa-qa -f compose.yaml -f compose.narrativa.yaml -f compose.integracion.yaml up -d --wait
+  docker @compose up -d --wait
   if ($LASTEXITCODE -ne 0) { throw 'El QA narrativo no quedó saludable (docker compose logs backend).' }
 } finally { Pop-Location }
 
