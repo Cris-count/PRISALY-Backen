@@ -84,6 +84,7 @@ class FasesIntentoEstudianteHttpIT {
 
     /** Intento A (con fases salvo que se indique), su dueño y un segundo estudiante de la misma sesión. */
     UUID intento, pregunta1, pregunta2, opcion1, casoActual, docenteActual;
+    String tituloCaso;
     String cookie, cookieOtro, bearerDocente;
 
     enum Modo { CON_FASES, SIN_FASES, VENCIDO }
@@ -101,6 +102,7 @@ class FasesIntentoEstudianteHttpIT {
         pregunta1 = UUID.randomUUID(); pregunta2 = UUID.randomUUID(); opcion1 = UUID.randomUUID();
         jdbc.update("INSERT INTO \"Caso\" (\"idCaso\",\"idDocente\",\"nombre\",\"historia\",\"tiempoEstimadoSegundos\",\"estado\") VALUES (?,?,?,'Historia fases',600,'Publicado')",
                 caso, docente, "Caso fases " + s);
+        tituloCaso = "Caso fases " + s;
         jdbc.update("INSERT INTO \"Escenario\" (\"idEscenario\",\"idCaso\",\"titulo\",\"orden\") VALUES (?,?,'Escenario fases',1)", escenario, caso);
         jdbc.update("INSERT INTO \"Pregunta\" (\"idPregunta\",\"idEscenario\",\"enunciado\",\"estadoEdicion\",\"orden\") VALUES (?,?,'ENUNCIADO-UNO','Lista',1),(?,?,'ENUNCIADO-DOS','Lista',2)",
                 pregunta1, escenario, pregunta2, escenario);
@@ -151,6 +153,11 @@ class FasesIntentoEstudianteHttpIT {
         sinPreguntas(error(get("contenido"), 409, "CUESTIONARIO_NO_INICIADO"));
         sinPreguntas(error(get("completitud"), 409, "CUESTIONARIO_NO_INICIADO"));
         error(put(pregunta1, opcion1, 0, cookie), 409, "CUESTIONARIO_NO_INICIADO");
+        // DC-CIERRE-F1-01 C1/C2a: in exploration the title is readable while /contenido stays 409 (D-SIM-2).
+        expedienteConTitulo();
+        JsonNode propioExploracion = propio(cookie);
+        assertEquals("EXPLORACION", propioExploracion.get("fase").asText());
+        assertEquals("EnCurso", propioExploracion.get("estado").asText());
         // P3 idempotente.
         JsonNode entrada = ok(post("cuestionario", cookie, AccesoEstudianteQa.ORIGIN));
         assertFalse(entrada.get("yaIniciado").asBoolean());
@@ -163,6 +170,8 @@ class FasesIntentoEstudianteHttpIT {
         assertEquals(entrada.get("fechaInicioCuestionario"), recargada.get("fechaInicioCuestionario"));
         // R4: la narrativa se cierra; las preguntas ya se leen.
         error(get("narrativa"), 409, "EXPLORACION_CERRADA");
+        expedienteConTitulo();
+        assertEquals("CUESTIONARIO", propio(cookie).get("fase").asText());
         JsonNode contenido = ok(get("contenido"));
         assertEquals(2, contenido.get("caso").get("escenarios").get(0).get("preguntas").size());
         assertEquals(200, put(pregunta1, opcion1, 0, cookie).statusCode());
@@ -177,6 +186,11 @@ class FasesIntentoEstudianteHttpIT {
         JsonNode cerrada = ok(get("fase"));
         assertEquals("Finalizado", cerrada.get("estadoIntento").asText());
         assertEquals("CUESTIONARIO", cerrada.get("fase").asText());
+        expedienteConTitulo(); // C1 after finishing; D-SIM-10 above unchanged
+        JsonNode propioFinalizado = propio(cookie);
+        assertEquals("Finalizado", propioFinalizado.get("estado").asText());
+        assertEquals("ENTREGA_ESTUDIANTE", propioFinalizado.get("motivoFinalizacion").asText());
+        assertFalse(propioFinalizado.get("fin").isNull());
     }
 
     @Test @DisplayName("D-SIM-4: POST /finalizar desde exploración, idempotente, sin nota; después preguntas ocultas y narrativa cerrada (D-SIM-2, D-SIM-10)")
@@ -214,6 +228,14 @@ class FasesIntentoEstudianteHttpIT {
         assertEquals("EnCurso", fase.get("estadoIntento").asText(), "sin cierre automático por vencimiento");
         assertTrue(fase.get("fechaInicioCuestionario").isNull());
         sinPreguntas(error(get("contenido"), 409, "CUESTIONARIO_NO_INICIADO"));
+        // C2a: an expired attempt in exploration is reported as is (not closed by the read).
+        var lista = ok(send("GET", null, cookie, null, null));
+        JsonNode vencido = soloIntento(lista);
+        assertEquals("EnCurso", vencido.get("estado").asText());
+        assertEquals("EXPLORACION", vencido.get("fase").asText());
+        assertTrue(java.time.Instant.parse(vencido.get("limiteTemporal").asText())
+                .isBefore(java.time.Instant.parse(lista.get("ahoraServidor").asText())));
+        assertEquals("EnCurso", jdbc.queryForObject("SELECT \"estado\" FROM \"Intento\" WHERE \"idIntento\"=?", String.class, intento));
     }
 
     @Test @DisplayName("DC-45: inicio real con fases (E1/L1) abre la exploración; tras el límite P3 sigue en 409 sin cerrar (D-SIM-3) y finalizar desde exploración registra TIEMPO_VENCIDO (D-SIM-4 + V1-c)")
@@ -273,6 +295,8 @@ class FasesIntentoEstudianteHttpIT {
         assertEquals(2, ok(get("completitud")).get("preguntasPresentables").asInt());
         error(get("narrativa"), 409, "NARRATIVA_NO_DISPONIBLE");
         error(post("cuestionario", cookie, AccesoEstudianteQa.ORIGIN), 409, "INTENTO_SIN_FASES");
+        expedienteConTitulo();
+        assertEquals("SIN_FASES", propio(cookie).get("fase").asText());
         assertEquals(200, put(pregunta1, opcion1, 0, cookie).statusCode());
         assertEquals(0, cantidad("SELECT count(*) FROM \"FaseIntento\" WHERE \"idIntento\"=?", intento));
     }
@@ -282,7 +306,7 @@ class FasesIntentoEstudianteHttpIT {
     @Test @DisplayName("seguridad: sin sesión 401, otro estudiante 403, personal sin acceso, POST sin Origin autorizado 403, 404 y 400")
     void seguridad() throws Exception {
         cadena(Modo.CON_FASES);
-        for (String ruta : List.of("narrativa", "fase", "completitud")) {
+        for (String ruta : List.of("narrativa", "fase", "completitud", "expediente")) {
             assertEquals(401, send("GET", ruta, null, null, null).statusCode(), ruta);
             error(send("GET", ruta, cookieOtro, null, null), 403, "FORBIDDEN");
             int personal = send("GET", ruta, null, null, bearerDocente).statusCode();
@@ -296,6 +320,11 @@ class FasesIntentoEstudianteHttpIT {
         assertTrue(personal == 401 || personal == 403, String.valueOf(personal));
         assertEquals("Exploracion", jdbc.queryForObject("SELECT \"fase\" FROM \"FaseIntento\" WHERE \"idIntento\"=?", String.class, intento),
                 "ningún POST rechazado escribió");
+        // C2a: the other student's list never contains this attempt; without session 401.
+        assertFalse(ok(send("GET", null, cookieOtro, null, null)).toString().contains(intento.toString()));
+        assertEquals(401, send("GET", null, null, null, null).statusCode());
+        int personalLista = send("GET", null, null, null, bearerDocente).statusCode();
+        assertTrue(personalLista == 401 || personalLista == 403, String.valueOf(personalLista));
         // Cabecera de identidad manipulada: no cuenta.
         var manipulada = http.send(HttpRequest.newBuilder(uri("/v1/estudiantes/intentos/" + intento + "/narrativa"))
                 .header("Cookie", cookieOtro).header("X-Student-Id", intento.toString()).GET().build(), HttpResponse.BodyHandlers.ofString());
@@ -348,6 +377,34 @@ class FasesIntentoEstudianteHttpIT {
         return r.body();
     }
 
+    /** DC-CIERRE-F1-01 C1: exactly idIntento and the title; no story, scenarios, questions or narrative. */
+    void expedienteConTitulo() throws Exception {
+        var r = get("expediente");
+        JsonNode e = ok(r);
+        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(2, e.size(), r.body());
+        assertEquals(intento.toString(), e.get("idIntento").asText());
+        assertEquals(tituloCaso, e.get("titulo").asText());
+        for (String reservado : List.of("Historia fases", "Escenario fases", "ENUNCIADO", "prisaly-guion-1")) {
+            assertFalse(r.body().contains(reservado), reservado);
+        }
+    }
+
+    /** DC-CIERRE-F1-01 C2a: the only own attempt of this fixture student. */
+    JsonNode propio(String cookie) throws Exception {
+        var r = send("GET", null, cookie, null, null);
+        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        return soloIntento(ok(r));
+    }
+
+    JsonNode soloIntento(JsonNode lista) {
+        assertEquals(1, lista.get("intentos").size(), lista.toString());
+        JsonNode i = lista.get("intentos").get(0);
+        assertEquals(intento.toString(), i.get("idIntento").asText());
+        assertEquals(1, i.get("numeroIntento").asInt());
+        return i;
+    }
+
     void sinPreguntas(String cuerpo) {
         for (String prohibido : List.of(pregunta1.toString(), pregunta2.toString(), "ENUNCIADO-UNO", "ENUNCIADO-DOS", "Historia fases")) {
             assertFalse(cuerpo.contains(prohibido), prohibido);
@@ -378,7 +435,8 @@ class FasesIntentoEstudianteHttpIT {
         return send("POST", ruta, cookie, origin, null);
     }
     private HttpResponse<String> send(String metodo, String ruta, String cookie, String origin, String token) throws Exception {
-        var b = HttpRequest.newBuilder(uri("/v1/estudiantes/intentos/" + intento + "/" + ruta))
+        // ruta null: DC-CIERRE-F1-01 C2a list of own attempts.
+        var b = HttpRequest.newBuilder(uri(ruta == null ? "/v1/estudiantes/intentos" : "/v1/estudiantes/intentos/" + intento + "/" + ruta))
                 .method(metodo, HttpRequest.BodyPublishers.noBody());
         if (cookie != null) b.header("Cookie", cookie);
         if (origin != null) b.header("Origin", origin);

@@ -51,6 +51,10 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import com.prisaly.m5.application.PersistenciaIntentoException;
 import com.prisaly.m5.application.servicio.ConsultarIntentosPropiosServicio;
+import com.prisaly.m5.application.ExpedienteNoDisponibleException;
+import com.prisaly.m5.application.servicio.ConsultarExpedienteServicio;
+import com.prisaly.m5.infrastructure.contenido.TituloExpedienteDesdeM3;
+import com.prisaly.m3.api.TituloCasoEstudiantilPort;
 import com.prisaly.m5.infrastructure.persistencia.ConsultaIntentosPropiosJdbc;
 import com.prisaly.m5.infrastructure.programacion.ConvocatoriasPropiasDesdeM4;
 
@@ -164,6 +168,38 @@ public class ConfiguracionParticipacion {
         soloLectura.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         return new ConsultarIntentosPropiosServicio(identidad, new ConvocatoriasPropiasDesdeM4(autenticada.getIfAvailable()),
                 lectura, accion -> java.util.Objects.requireNonNull(soloLectura.execute(estado -> accion.get())));
+    }
+
+    /**
+     * DC-CIERRE-F1-01 C1: expediente inicial (solo el título). Identidad y titularidad como {@code /contenido}, en la
+     * misma transacción de solo lectura que la lectura M5 → M4 → M3. No pasa por las fases: D-SIM-2 y D-SIM-10 no cambian.
+     * Sin la consulta de M4 responde 503; sin la proyección de M3, 404 {@code EXPEDIENTE_NO_DISPONIBLE}.
+     */
+    @Bean
+    ConsultarExpedienteServicio consultarExpediente(
+            RepositorioIntentos repositorio,
+            IdentidadEstudianteActual identidad,
+            TitularidadIntentos titularidad,
+            ObjectProvider<ProgramacionParticipacionPort> programacion,
+            ObjectProvider<TituloCasoEstudiantilPort> titulos,
+            PlatformTransactionManager transacciones) {
+        ProgramacionParticipacionPort m4 = programacion.getIfAvailable();
+        TituloCasoEstudiantilPort m3 = titulos.getIfAvailable();
+        java.util.function.BiFunction<com.prisaly.m5.application.ReferenciaIntento,
+                com.prisaly.m5.application.acceso.IdentificadorEstudiante, String> titulo;
+        if (m4 == null) {
+            titulo = (intento, estudiante) -> { throw new ConsultaProgramacionNoDisponibleException(); };
+        } else if (m3 == null) {
+            titulo = (intento, estudiante) -> { throw new ExpedienteNoDisponibleException(); };
+        } else {
+            titulo = new TituloExpedienteDesdeM3(repositorio, m4, m3);
+        }
+        TransactionTemplate soloLectura = new TransactionTemplate(transacciones);
+        soloLectura.setReadOnly(true);
+        soloLectura.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        soloLectura.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return new ConsultarExpedienteServicio(new ControlAccesoIntentos(identidad, titularidad), titulo,
+                accion -> java.util.Objects.requireNonNull(soloLectura.execute(estado -> accion.get())));
     }
 
     /**
