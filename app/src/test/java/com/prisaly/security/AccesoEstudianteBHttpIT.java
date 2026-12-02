@@ -115,9 +115,20 @@ class AccesoEstudianteBHttpIT {
         String cookie = setCookie.split(";", 2)[0];
 
         assertEquals(200, get("/v1/estudiantes/intentos/" + intento, cookie).statusCode());
+        // DC-CIERRE-F1-01 C3: own profile from the session account, exactly two fields and no-store.
+        var perfil = get("/v1/estudiantes/me", cookie);
+        assertEquals(200, perfil.statusCode(), perfil.body());
+        assertEquals("no-store", perfil.headers().firstValue("Cache-Control").orElse(""));
+        var cuerpoPerfil = json.readTree(perfil.body());
+        assertEquals(2, cuerpoPerfil.size(), perfil.body());
+        assertEquals(correo, cuerpoPerfil.get("correo").asText());
+        assertFalse(cuerpoPerfil.get("nombre").asText().isBlank());
+        assertFalse(perfil.body().contains(estudiante.toString()), "no internal identifiers");
         assertEquals(401, get("/v1/personal/me", cookie).statusCode(), "a student cookie is not a personnel identity");
         assertEquals(204, post("/v1/acceso-estudiante/cerrar-sesion", "{}", ORIGIN, cookie).statusCode());
         assertEquals(401, get("/v1/estudiantes/intentos/" + intento, cookie).statusCode());
+        assertEquals(401, get("/v1/estudiantes/me", cookie).statusCode(), "C3 after logout");
+        assertEquals(401, get("/v1/estudiantes/me", null).statusCode(), "C3 without session");
         assertEquals(1, cuenta("SELECT count(*) FROM \"IntentoAccesoEstudiante\" WHERE \"idEstudiante\"=? AND \"evento\"='CIERRE' AND \"resultado\"='SESION_REVOCADA'", estudiante));
         assertEquals(401, post("/v1/acceso-estudiante/validar", "{\"challengeId\":\"" + challenge + "\",\"codigo\":\"" + codigo + "\"}", ORIGIN, null).statusCode(), "single use");
 
