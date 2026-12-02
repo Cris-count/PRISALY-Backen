@@ -124,11 +124,27 @@ class AccesoEstudianteBHttpIT {
         assertEquals(correo, cuerpoPerfil.get("correo").asText());
         assertFalse(cuerpoPerfil.get("nombre").asText().isBlank());
         assertFalse(perfil.body().contains(estudiante.toString()), "no internal identifiers");
+        // DC-CIERRE-F1-01 C2a: own attempts, read only (repeated GET writes nothing).
+        int filasAntes = cuenta("SELECT count(*) FROM \"Intento\" i JOIN \"Participacion\" p USING (\"idParticipacion\") JOIN \"Convocatoria\" c USING (\"idConvocatoria\") WHERE c.\"idEstudiante\"=?", estudiante);
+        var propios = get("/v1/estudiantes/intentos", cookie);
+        assertEquals(200, propios.statusCode(), propios.body());
+        assertEquals("no-store", propios.headers().firstValue("Cache-Control").orElse(""));
+        var cuerpoPropios = json.readTree(propios.body());
+        assertTrue(cuerpoPropios.hasNonNull("ahoraServidor"));
+        assertEquals(1, cuerpoPropios.get("intentos").size(), propios.body());
+        var propio = cuerpoPropios.get("intentos").get(0);
+        assertEquals(intento.toString(), propio.get("idIntento").asText());
+        assertEquals(1, propio.get("numeroIntento").asInt());
+        assertEquals("EnCurso", propio.get("estado").asText());
+        assertTrue(propio.get("fin").isNull() && propio.get("motivoFinalizacion").isNull());
+        assertEquals(200, get("/v1/estudiantes/intentos", cookie).statusCode());
+        assertEquals(filasAntes, cuenta("SELECT count(*) FROM \"Intento\" i JOIN \"Participacion\" p USING (\"idParticipacion\") JOIN \"Convocatoria\" c USING (\"idConvocatoria\") WHERE c.\"idEstudiante\"=?", estudiante));
         assertEquals(401, get("/v1/personal/me", cookie).statusCode(), "a student cookie is not a personnel identity");
         assertEquals(204, post("/v1/acceso-estudiante/cerrar-sesion", "{}", ORIGIN, cookie).statusCode());
         assertEquals(401, get("/v1/estudiantes/intentos/" + intento, cookie).statusCode());
         assertEquals(401, get("/v1/estudiantes/me", cookie).statusCode(), "C3 after logout");
         assertEquals(401, get("/v1/estudiantes/me", null).statusCode(), "C3 without session");
+        assertEquals(401, get("/v1/estudiantes/intentos", cookie).statusCode(), "C2a after logout");
         assertEquals(1, cuenta("SELECT count(*) FROM \"IntentoAccesoEstudiante\" WHERE \"idEstudiante\"=? AND \"evento\"='CIERRE' AND \"resultado\"='SESION_REVOCADA'", estudiante));
         assertEquals(401, post("/v1/acceso-estudiante/validar", "{\"challengeId\":\"" + challenge + "\",\"codigo\":\"" + codigo + "\"}", ORIGIN, null).statusCode(), "single use");
 

@@ -49,6 +49,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import com.prisaly.m5.application.PersistenciaIntentoException;
+import com.prisaly.m5.application.servicio.ConsultarIntentosPropiosServicio;
+import com.prisaly.m5.infrastructure.persistencia.ConsultaIntentosPropiosJdbc;
+import com.prisaly.m5.infrastructure.programacion.ConvocatoriasPropiasDesdeM4;
 
 import java.util.function.Consumer;
 
@@ -134,6 +138,32 @@ public class ConfiguracionParticipacion {
                 consultaContenido(repositorio, programacion, contenido),
                 fases(fasesHabilitadas, identidad, programacion.getIfAvailable(), guiones.getIfAvailable(),
                         jdbc.getIfAvailable()));
+    }
+
+    /**
+     * DC-CIERRE-F1-01 C2a: intentos propios en lectura sin bloqueo (solo lectura, REPEATABLE READ). La identidad sale de
+     * M1 y las convocatorias de M4; sin el contrato de M4 responde 503 y sin JDBC falla cerrado. {@code fase} solo se
+     * publica con {@value #PROPIEDAD_FASES}=true; si no, ninguna sentencia toca {@code "FaseIntento"}.
+     */
+    @Bean
+    ConsultarIntentosPropiosServicio consultarIntentosPropios(
+            IdentidadEstudianteActual identidad,
+            ObjectProvider<ProgramacionAutenticadaPort> autenticada,
+            ObjectProvider<JdbcTemplate> jdbc,
+            PlatformTransactionManager transacciones,
+            @Value("${" + PROPIEDAD_FASES + ":false}") boolean fasesHabilitadas) {
+        JdbcTemplate plantilla = jdbc.getIfAvailable();
+        com.prisaly.m5.application.port.ConsultaIntentosPropios lectura = plantilla == null
+                ? convocatorias -> {
+                    throw new PersistenciaIntentoException("La consulta de intentos propios no está disponible");
+                }
+                : new ConsultaIntentosPropiosJdbc(plantilla, fasesHabilitadas);
+        TransactionTemplate soloLectura = new TransactionTemplate(transacciones);
+        soloLectura.setReadOnly(true);
+        soloLectura.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        soloLectura.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return new ConsultarIntentosPropiosServicio(identidad, new ConvocatoriasPropiasDesdeM4(autenticada.getIfAvailable()),
+                lectura, accion -> java.util.Objects.requireNonNull(soloLectura.execute(estado -> accion.get())));
     }
 
     /**
