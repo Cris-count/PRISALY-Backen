@@ -2,7 +2,6 @@ package com.prisaly.m5.application.acceso;
 
 import com.prisaly.m5.application.DatoAplicacionInvalidoException;
 import com.prisaly.m5.application.ExpedienteIntento;
-import com.prisaly.m5.application.ExpedienteNoDisponibleException;
 import com.prisaly.m5.application.IntentosPropios;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -74,12 +73,8 @@ public final class AccesoProtegidoParticipacion implements OperacionesParticipac
             Function<Supplier<ContenidoIntento>, ContenidoIntento> lecturaContenido,
             boolean operacionesCandidatas) {
         this(control, operaciones, contenido, lecturaContenido, operacionesCandidatas,
-                estudiante -> {
-                    throw new com.prisaly.m4.api.ConsultaProgramacionNoDisponibleException();
-                },
-                (intento, estudiante) -> {
-                    throw new ExpedienteNoDisponibleException();
-                },
+                ConsultasF1NoDisponibles.INTENTOS_PROPIOS,
+                ConsultasF1NoDisponibles.TITULO_EXPEDIENTE,
                 Supplier::get);
     }
 
