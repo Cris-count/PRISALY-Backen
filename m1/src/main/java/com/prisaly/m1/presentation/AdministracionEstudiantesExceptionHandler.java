@@ -16,14 +16,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** P-78 (DC-79): HTTP mapping of {@link AdministracionEstudiantesController}, {code, message} format (DM1-05). */
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = AdministracionEstudiantesController.class)
+@RestControllerAdvice(assignableTypes = {AdministracionEstudiantesController.class, AltaEstudiantePersonalController.class})
 public class AdministracionEstudiantesExceptionHandler {
 
     @ExceptionHandler(IdentityDomainException.class)
     public ResponseEntity<ErrorResponse> dominio(IdentityDomainException ex) {
         HttpStatus status = switch (ex.code()) {
             case "UNAUTHENTICATED" -> HttpStatus.UNAUTHORIZED;
-            case "ADMIN_REQUIRED" -> HttpStatus.FORBIDDEN;
+            case "ADMIN_REQUIRED", "FORBIDDEN" -> HttpStatus.FORBIDDEN;
             case "DUPLICATE_EMAIL" -> HttpStatus.CONFLICT;
             case "STUDENT_ROLE_NOT_CONFIGURED", "ROLE_NOT_FOUND" -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.BAD_REQUEST;

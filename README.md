@@ -24,6 +24,19 @@ copy .env.example .env
 | `APP_PORT` | API port (default `8080`) |
 | `CORS_ORIGINS` | Front origins (default `http://localhost:4200`) |
 
+## Correo real con Gmail en la instancia de práctica
+
+En Windows, conserva el `.env` del backend con PostgreSQL y acceso estudiantil configurados. Crea `.env.gmail.local` en la raíz del backend (Git lo ignora) con el correo emisor y la contraseña de aplicación de Google:
+
+```dotenv
+PRISALY_GMAIL_USUARIO=
+PRISALY_GMAIL_APP_PASSWORD=
+```
+
+Compila el JAR actualizado, detén el proceso anterior de esta instancia y ejecuta `.\scripts\iniciar-correo-gmail.ps1` con Java 21 o superior. Los parámetros `-Java` y `-Jar` permiten elegir el ejecutable y el JAR. El lanzador verifica la conexión SMTP al arrancar y configura Gmail con STARTTLS obligatorio para los códigos de entrada y las convocatorias. La fecha UTC del primer arranque configurado queda en `PRISALY_GMAIL_DESDE`; consérvala entre reinicios para procesar los avisos nuevos incluso después de una parada. Los avisos históricos de Mailpit permanecen en la base.
+
+En Postman, usa una cuenta estudiantil activa y vinculada a una dirección real. Solicita el código, cópialo del buzón del estudiante y valídalo en la misma instancia. Para probar una notificación, crea una convocatoria nueva para ese estudiante. El acceso rápido de QA que consulta Mailpit sigue siendo específico de la práctica local.
+
 ## Clean start (reproducible)
 
 ```powershell

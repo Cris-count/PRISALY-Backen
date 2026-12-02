@@ -27,6 +27,7 @@ import com.prisaly.m7.infrastructure.JavaMailProveedorCorreoAdapter;
 import com.prisaly.m7.infrastructure.M7Configuration;
 import com.prisaly.m7.infrastructure.ReclamoEnvioJpaAdapter;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.persistence.EntityManager;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -167,6 +168,20 @@ class M7EnvioWorkerPostgreSqlIT {
                 Duration.ofSeconds(15));
     }
 
+    @Autowired
+    EntityManager em;
+
+    @Test
+    void respetaLaFechaDeCambioDeProveedor() {
+        service.convocarEstudiante(docente, sesion, estudiante);
+        Instant corte = Instant.now().plusSeconds(60);
+        var conCorte = new ReclamoEnvioJpaAdapter(em, corte);
+        tx().executeWithoutResult(estado -> {
+            assertTrue(conCorte.reclamar(1, Duration.ofSeconds(30), 3).isEmpty());
+            jdbc.update("UPDATE \"EnvioCorreo\" SET \"fechaCreacion\" = ?", java.sql.Timestamp.from(corte));
+            assertEquals(1, conCorte.reclamar(1, Duration.ofSeconds(30), 3).size());
+        });
+    }
     @Test
     void smtpAceptadoPasaAEnviado() throws Exception {
         service.convocarEstudiante(docente, sesion, estudiante);

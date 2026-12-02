@@ -1,12 +1,12 @@
 // Regenera el recorrido académico y la colección independiente de flags desde sus fuentes.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT_FLUJO = join(HERE, "PRISALY-Flujo-Funcional-Completo.postman_collection.json");
+const salida = join(HERE, "importar");
+mkdirSync(salida, { recursive: true });
 const OUT_DESHAB = join(HERE, "PRISALY-Deshabilitados-por-Flag.postman_collection.json");
-const ENV = join(HERE, "PRISALY-Flujo-Funcional-Completo.postman_environment.json");
 
 const read = (f) => JSON.parse(readFileSync(join(HERE, "..", f), "utf8"));
 const clone = (x) => structuredClone(x);
@@ -137,7 +137,7 @@ sesiones[0].event.unshift({ listen: "prerequest", script: { type: "text/javascri
   'pm.collectionVariables.set("fechaInicio", new Date(inicio).toISOString());',
   'pm.collectionVariables.set("fechaFin", new Date(inicio + 3600000).toISOString());',
   'pm.collectionVariables.set("fechaFinActualizada", new Date(inicio + 7200000).toISOString());',
-  'pm.collectionVariables.set("estudianteId", pm.environment.get("estudianteIdBruno"));'
+  'pm.collectionVariables.set("estudianteId", pm.environment.get("idEstudianteCreado"));'
 ] } });
 const salidaDocente = paso(integrante, "05-01");
 limpiarAlSalir(salidaDocente, ["accessToken", "tokenDocente"]);
@@ -150,11 +150,6 @@ const item = [
   { name: "04 · Cerrar sesión del docente", item: [salidaDocente] },
 ];
 const schema = integrante.info.schema;
-const flujo = {
-  info: { name: "PRISALY — Recorrido del docente", schema,
-    description: "Ejecutar en orden con el entorno PRISALY Recorrido docente local." },
-  item: numerar(item),
-};
 const deshab = {
   info: {
     name: "PRISALY — Deshabilitados por Flag (M3/M5/M6/M7)",
@@ -168,38 +163,7 @@ const deshab = {
   item: deshabilitados,
 };
 
-writeFileSync(OUT_FLUJO, JSON.stringify(flujo, null, 2) + "\n", "utf8");
 writeFileSync(OUT_DESHAB, JSON.stringify(deshab, null, 2) + "\n", "utf8");
-
-const origen = read("PRISALY-Integrante-1.postman_environment.json");
-const claves = ["baseUrl", "personnelEmail", "personnelPassword", "estudianteIdBruno"];
-const environment = {
-  name: "PRISALY Recorrido docente local",
-  values: claves.map(key => {
-    const entrada = origen.values.find(v => v.key === key);
-    if (!entrada) throw new Error("Falta la variable " + key);
-    return { ...entrada, value: key === "baseUrl" ? "http://localhost:8080/api" : entrada.value };
-  }),
-  _postman_variable_scope: "environment",
-};
-writeFileSync(ENV, JSON.stringify(environment, null, 2) + "\n", "utf8");
-
-const cuenta = (arr) => { let n = 0; const w = (i) => i.forEach((x) => (x.item ? w(x.item) : n++)); w(arr); return n; };
-console.log(`Flujo: ${OUT_FLUJO} (${cuenta(flujo.item)} peticiones)`);
-console.log(`Deshabilitados: ${OUT_DESHAB} (${cuenta(deshab.item)} peticiones)`);
-console.log(`Entorno: ${ENV} (${environment.values.length} variables)`);
-console.log(`Carpetas flujo: ${item.map((f) => f.name + "(" + f.item.length + ")").join(", ")}`);
-
-function guardarRecorrido(rol, pasos, valores) {
-  const nombre = "PRISALY-Recorrido-" + rol;
-  const entorno = "PRISALY Recorrido " + rol.toLowerCase() + " local";
-  const coleccion = { info: { name: "PRISALY — Recorrido " + rol.toLowerCase(), schema }, item: numerar(pasos) };
-  const configuracion = { name: entorno, values: valores, _postman_variable_scope: "environment" };
-  for (const [tipo, datos] of [["collection", coleccion], ["environment", configuracion]]) {
-    writeFileSync(join(HERE, nombre + ".postman_" + tipo + ".json"), JSON.stringify(datos, null, 2) + "\n");
-  }
-}
-
 function variable(key, value, type = "default") {
   return { key, value, type, enabled: true };
 }
@@ -213,14 +177,23 @@ alta.request.body.raw = JSON.stringify({
   nombre: "Docente de práctica", correo: "{{correoNuevo}}", password: "{{passwordDocenteNuevo}}"
 }, null, 2);
 alta.event.find(e => e.listen === "prerequest").script.exec.push(
-  'pm.request.body.update(pm.request.body.raw.replace(/"{{(\w+)}}"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? "")));'
+  'pm.request.body.update(pm.request.body.raw.replace(/"{{(\\w+)}}"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? "")));'
+);
+alta.event.find(e => e.listen === "test").script.exec.push(
+  'if (pm.response.code === 201) {',
+  '  pm.environment.set("personnelEmail", pm.response.json().correo);',
+  '  pm.environment.set("personnelPassword", JSON.parse(pm.variables.replaceIn(pm.request.body.raw)).password);',
+  '}'
+);
+pasosAdmin[3].event.find(e => e.listen === "test").script.exec.push(
+  'pm.collectionVariables.set("idModificarCaso", pm.response.json().items.find(p => p.codigo === "MODIFICAR_CASO").idPermiso);'
 );
 const lote = pasosAdmin[5];
 lote.name = "Asignar varios permisos al docente";
 lote.request.method = "POST";
 lote.request.url = "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos";
 lote.request.header.push({ key: "Content-Type", value: "application/json" });
-lote.request.body = { mode: "raw", raw: '{\n  "idsPermisos": [{{idCrearCaso}}, {{idGestionarSesion}}]\n}',
+lote.request.body = { mode: "raw", raw: '{\n  "idsPermisos": [{{idCrearCaso}}, {{idConsultarCaso}}, {{idModificarCaso}}, {{idPublicarCaso}}, {{idGestionarSesion}}]\n}',
   options: { raw: { language: "json" } } };
 lote.event = [{ listen: "test", script: { type: "text/javascript", exec: [
   'pm.test("HTTP 200", () => pm.response.to.have.status(200));',
@@ -249,13 +222,6 @@ const cierreAdmin = paso(integrante, "05-01");
 cierreAdmin.request.header.find(h => h.key === "Authorization").value = "Bearer {{tokenAdmin}}";
 cierreAdmin.event = cierreAdmin.event.filter(e => e.listen === "test");
 limpiarAlSalir(cierreAdmin, ["tokenAdmin"]);
-guardarRecorrido("Administrativo", [...pasosAdmin, cierreAdmin], [
-  variable("baseUrl", "http://127.0.0.1:18081/api"),
-  variable("adminEmail", "admin.qa@prisaly.invalid"),
-  variable("adminPassword", "", "secret"),
-  variable("passwordDocenteNuevo", "", "secret"),
-]);
-
 function pasoEstudiante(name, method, ruta, estado, pruebas, cuerpo) {
   const request = { method, url: "{{baseUrl}}" + ruta, header: [{ key: "Origin", value: "{{origen}}" }] };
   if (cuerpo) {
@@ -269,7 +235,7 @@ function pasoEstudiante(name, method, ruta, estado, pruebas, cuerpo) {
 }
 
 const acceso = "/v1/acceso-estudiante/";
-guardarRecorrido("Estudiante", [
+const estudiante = [
   pasoEstudiante("Solicitar código por correo", "POST", acceso + "solicitar", 202, [
 
     'pm.test("Solicitud identificada", () => {',
@@ -290,9 +256,68 @@ guardarRecorrido("Estudiante", [
     'pm.test("Cookie retirada", () => pm.expect(pm.response.headers.get("Set-Cookie")).to.include("Max-Age=0"));',
     'if (pm.response.code === 204) pm.collectionVariables.unset("challengeId");',
   ]),
-], [
-  variable("baseUrl", "http://localhost:8080/api"),
-  variable("origen", "http://localhost:4200"),
-  variable("correoEstudiante", "estudiante.bruno@prisaly.local"),
-  variable("codigo", "", "secret"),
-]);
+];
+const altaCompartida = {
+  name: "Crear estudiante y guardar destinatario",
+  request: {
+    method: "POST", url: "{{baseUrl}}/v1/personal/estudiantes",
+    header: [
+      { key: "Authorization", value: "Bearer {{accessToken}}" },
+      { key: "Content-Type", value: "application/json" }
+    ],
+    body: { mode: "raw", raw: JSON.stringify({nombre:"{{nombreAlta}}", correo:"{{correoAlta}}"}, null, 2),
+      options: { raw: { language: "json" } } }
+  },
+  event: [
+    { listen: "prerequest", script: { type: "text/javascript", exec: [
+      'pm.request.body.update(pm.request.body.raw.replace(/"{{(\\w+)}}"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? "")));'
+    ] } },
+    { listen: "test", script: { type: "text/javascript", exec: [
+      'pm.test("HTTP 201", () => pm.response.to.have.status(201));',
+      'if (pm.response.code === 201) {',
+      '  const e = pm.response.json();',
+      '  pm.test("Cuenta activa con correo e identificador de estudiante", () => {',
+      '    pm.expect(e.estado).to.eql("Activo");',
+      '    pm.expect(e.idEstudiante).to.be.a("string").and.not.empty;',
+      '    pm.expect(e.correo).to.be.a("string").and.not.empty;',
+      '    pm.environment.set("idEstudianteCreado", e.idEstudiante);',
+      '    pm.environment.set("correoEstudiante", e.correo);',
+      '  });',
+      '}'
+    ] } }
+  ]
+};
+function altaConRol(rol, token) {
+  const peticion = clone(altaCompartida);
+  peticion.request.header[0].value = "Bearer {{" + token + "}}";
+  peticion.event[0].script.exec.unshift(
+    'const responsable = pm.environment.get("altaEstudiantePor");',
+    'if (!["administrador", "docente"].includes(responsable)) throw new Error("altaEstudiantePor debe ser administrador o docente");',
+    'if (responsable !== "' + rol + '") pm.execution.skipRequest();'
+  );
+  return peticion;
+}
+
+item[0].item.push(altaConRol("docente", "accessToken"));
+const coleccion = {
+  info: {name: "PRISALY · Práctica integrada", schema},
+  item: [
+    {name: "Administrador", item: numerar([...pasosAdmin, altaConRol("administrador", "tokenAdmin"), cierreAdmin])},
+    {name: "Docente", item: numerar(item)},
+    {name: "Estudiante", item: numerar(estudiante)},
+  ]
+};
+const ambiente = {
+  name: "PRISALY local", _postman_variable_scope: "environment",
+  values: [
+    variable("baseUrl", "http://localhost:8080/api"), variable("origen", "http://localhost:4200"),
+    variable("adminEmail", "administrador.dc106@prisaly.test"), variable("adminPassword", "", "secret"),
+    variable("passwordDocenteNuevo", "", "secret"), variable("personnelEmail", "docente.bruno@prisaly.local"),
+    variable("personnelPassword", "", "secret"), variable("altaEstudiantePor", "docente"),
+    variable("nombreAlta", ""), variable("correoAlta", ""), variable("correoEstudiante", ""),
+    variable("idEstudianteCreado", ""), variable("codigo", "", "secret")
+  ]
+};
+for (const [tipo, datos] of [["collection", coleccion], ["environment", ambiente]]) {
+  writeFileSync(join(salida, "PRISALY.postman_" + tipo + ".json"), JSON.stringify(datos, null, 2) + "\n");
+}

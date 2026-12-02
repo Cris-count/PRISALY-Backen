@@ -19,7 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * official schema (no schema change). Created only by {@code AltaEstudiantesConfig} with
  * {@code prisaly.m1.alta-estudiantes.enabled=true}.
  * <ul>
- *   <li>Every operation first requires an active administrator ({@link AdministracionIdentidadService#exigirAdministrador}).</li>
+ *   <li>El alta compartida admite personal docente y administrativo activo. La búsqueda permanece reservada al administrador.</li>
  *   <li>{@code "Usuario"} (configured student role, {@code Activo}, <b>no credential</b>) and {@code "Estudiante"} are
  *       created in one transaction: if the student row fails, no user remains.</li>
  *   <li>No password is generated, stored or returned; no mail is sent. Student access is only the DD-02 contract,
@@ -51,7 +51,14 @@ public class AltaEstudianteService {
 
     /** Registers a student; returns the created identifiers. */
     public EstudianteRegistrado alta(String nombre, String correo) {
-        UUID admin = administracion.exigirAdministrador();
+        return registrar(nombre, correo, administracion.exigirAdministrador());
+    }
+
+    public EstudianteRegistrado altaPorPersonal(String nombre, String correo) {
+        return registrar(nombre, correo, administracion.exigirDocenteOAdministradorParaAltaEstudiante());
+    }
+
+    private EstudianteRegistrado registrar(String nombre, String correo, UUID actor) {
         if (rolEstudiante.isEmpty() || roles.buscarPorNombre(rolEstudiante).isEmpty()) {
             throw new IdentityDomainException(CODE_STUDENT_ROLE_NOT_CONFIGURED, "Student role is not configured");
         }
@@ -59,7 +66,7 @@ public class AltaEstudianteService {
             Usuario usuario = catalogo.registrarSinCredencial(nombre, correo, rolEstudiante);
             UUID idEstudiante = UUID.randomUUID();
             estudiantes.registrar(idEstudiante, usuario.getIdUsuario());
-            auditarAlConfirmar(usuario.getIdUsuario(), idEstudiante, admin);
+            auditarAlConfirmar(usuario.getIdUsuario(), idEstudiante, actor);
             return new EstudianteRegistrado(usuario.getIdUsuario(), idEstudiante, usuario.getNombre(),
                     usuario.getCorreo(), usuario.getEstado());
         });
@@ -71,10 +78,10 @@ public class AltaEstudianteService {
         return estudiantes.buscarPorCorreo(correo);
     }
 
-    private static void auditarAlConfirmar(UUID usuario, UUID estudiante, UUID admin) {
+    private static void auditarAlConfirmar(UUID usuario, UUID estudiante, UUID actor) {
         Runnable linea = () -> auditoria.info(
-                "AUDITORIA_IDENTIDAD accion=ALTA_ESTUDIANTE usuario={} estudiante={} administrador={} credencial=NINGUNA",
-                usuario, estudiante, admin);
+                "AUDITORIA_IDENTIDAD accion=ALTA_ESTUDIANTE usuario={} estudiante={} actor={} credencial=NINGUNA",
+                usuario, estudiante, actor);
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             linea.run();
             return;

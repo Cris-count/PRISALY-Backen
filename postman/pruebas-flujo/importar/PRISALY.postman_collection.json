@@ -1,0 +1,1988 @@
+{
+  "info": {
+    "name": "PRISALY · Práctica integrada",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Administrador",
+      "item": [
+        {
+          "name": "01 · Autenticar administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "const t = pm.response.json().accessToken; pm.test(\"token recibido\", () => pm.expect(t).to.be.a(\"string\").and.not.empty);",
+                  "if (t) pm.collectionVariables.set(\"tokenAdmin\", t);",
+                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.collectionVariables.set(\"idAdmin\", pm.response.json().userId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/autenticar",
+            "description": "Respuesta esperada HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "02 · Consultar la identidad del administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "pm.test(\"es el administrador\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/me",
+            "description": "Respuesta esperada HTTP 200."
+          }
+        },
+        {
+          "name": "03 · Consultar roles",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "pm.test(\"incluye ADMINISTRADOR\", () => pm.expect(pm.response.json().items.map(r => r.nombre)).to.include(\"ADMINISTRADOR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/admin/roles",
+            "description": "Respuesta esperada HTTP 200."
+          }
+        },
+        {
+          "name": "04 · Consultar permisos (catálogo DM1-03)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "const items = pm.response.json().items; const id = c => (items.find(p => p.codigo === c) || {}).idPermiso;",
+                  "pm.test(\"CREAR_CASO y GESTIONAR_SESION aprovisionados\", () => { pm.expect(id(\"CREAR_CASO\")).to.be.a(\"number\"); pm.expect(id(\"GESTIONAR_SESION\")).to.be.a(\"number\"); });",
+                  "pm.collectionVariables.set(\"idCrearCaso\", id(\"CREAR_CASO\")); pm.collectionVariables.set(\"idGestionarSesion\", id(\"GESTIONAR_SESION\"));",
+                  "pm.collectionVariables.set(\"idPublicarCaso\", id(\"PUBLICAR_CASO\")); pm.collectionVariables.set(\"idConsultarCaso\", id(\"CONSULTAR_CASO\"));",
+                  "pm.collectionVariables.set(\"idModificarCaso\", pm.response.json().items.find(p => p.codigo === \"MODIFICAR_CASO\").idPermiso);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/admin/permisos",
+            "description": "Respuesta esperada HTTP 200."
+          }
+        },
+        {
+          "name": "05 · Crear docente con contraseña de prueba",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"correoNuevo\", \"docente.\" + require(\"uuid\").v4() + \"@prisaly.invalid\");",
+                  "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "const b = pm.response.json(); pm.test(\"UsuarioDocente sin credenciales\", () => { pm.expect(Object.keys(b).sort()).to.eql([\"correo\",\"estado\",\"idUsuario\",\"nombre\"]);",
+                  "  pm.expect(b.estado).to.eql(\"Activo\"); }); pm.collectionVariables.set(\"idNuevo\", b.idUsuario);",
+                  "if (pm.response.code === 201) {",
+                  "  pm.environment.set(\"personnelEmail\", pm.response.json().correo);",
+                  "  pm.environment.set(\"personnelPassword\", JSON.parse(pm.variables.replaceIn(pm.request.body.raw)).password);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/admin/docentes",
+            "description": "Respuesta esperada HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Docente de práctica\",\n  \"correo\": \"{{correoNuevo}}\",\n  \"password\": \"{{passwordDocenteNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 · Asignar varios permisos al docente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const solicitados = JSON.parse(pm.variables.replaceIn(pm.request.body.raw)).idsPermisos;",
+                  "pm.test(\"Todos los permisos asignados al docente\", () => {",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items.map(a => a.idPermiso)).to.have.members(solicitados);",
+                  "  items.forEach(a => { pm.expect(a.idUsuario).to.eql(pm.variables.get(\"idNuevo\")); pm.expect(a.habilitado).to.be.true; });",
+                  "  pm.collectionVariables.set(\"idsPermisosAsignados\", JSON.stringify(solicitados));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos",
+            "description": "Respuesta esperada HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idsPermisos\": [{{idCrearCaso}}, {{idConsultarCaso}}, {{idModificarCaso}}, {{idPublicarCaso}}, {{idGestionarSesion}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 · Consultar permisos del docente nuevo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requeridas = [\"tokenAdmin\",\"baseUrl\",\"idNuevo\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Los permisos solicitados están habilitados\", () => {",
+                  "  const ids = pm.response.json().items.map(p => p.idPermiso);",
+                  "  pm.expect(ids).to.include.members(JSON.parse(pm.collectionVariables.get(\"idsPermisosAsignados\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/admin/usuarios/{{idNuevo}}/permisos",
+            "description": "Respuesta esperada HTTP 200."
+          }
+        },
+        {
+          "name": "08 · Crear estudiante y guardar destinatario",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/personal/estudiantes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreAlta}}\",\n  \"correo\": \"{{correoAlta}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respuesta esperada HTTP 201."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responsable = pm.environment.get(\"altaEstudiantePor\");",
+                  "if (![\"administrador\", \"docente\"].includes(responsable)) throw new Error(\"altaEstudiantePor debe ser administrador o docente\");",
+                  "if (responsable !== \"administrador\") pm.execution.skipRequest();",
+                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const e = pm.response.json();",
+                  "  pm.test(\"Cuenta activa con correo e identificador de estudiante\", () => {",
+                  "    pm.expect(e.estado).to.eql(\"Activo\");",
+                  "    pm.expect(e.idEstudiante).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(e.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                  "    pm.environment.set(\"correoEstudiante\", e.correo);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 · Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/cerrar-sesion",
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Docente",
+      "item": [
+        {
+          "name": "01 · Iniciar sesión como docente",
+          "item": [
+            {
+              "name": "01 · Iniciar sesión correctamente",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/personal/autenticar",
+                "description": "Respuesta esperada HTTP 200.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{personnelEmail}}\",\n  \"password\": \"{{personnelPassword}}\"\n}\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"baseUrl\",\"personnelEmail\",\"personnelPassword\"];",
+                      "for (const key of [\"accessToken\"]) pm.collectionVariables.unset(key);",
+                      "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
+                      "const shadowed = required.filter(key => generated.includes(key) &&",
+                      "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                      "if (shadowed.length) {",
+                      "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "if (missing.length) {",
+                      "    console.warn(\"PRISALY: faltan variables para esta solicitud: \" + missing.join(\", \"));",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, key) => JSON.stringify(String(pm.variables.get(key)))));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"JSON\", function () { pm.response.to.be.json; });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"accessToken\", function () { pm.expect(body.accessToken).to.be.ok; });",
+                      "pm.test(\"tokenType\", function () { pm.expect(body.tokenType).to.eql(\"Bearer\"); });",
+                      "pm.test(\"authPrototype\", function () { pm.expect(body.authPrototype).to.eql(\"TD-M1-AUTH-PROVISIONAL\"); });",
+                      "pm.test(\"correo\", function () { pm.expect(body.correo).to.eql(pm.environment.get(\"personnelEmail\")); });",
+                      "if (pm.response.code === 200 && body.accessToken && body.tokenType === \"Bearer\" &&",
+                      "    body.authPrototype === \"TD-M1-AUTH-PROVISIONAL\" && body.correo === pm.environment.get(\"personnelEmail\")) {",
+                      "    pm.collectionVariables.set(\"accessToken\", body.accessToken);",
+                      "}",
+                      "if (pm.response.code === 200) pm.collectionVariables.set(\"tokenDocente\", pm.collectionVariables.get(\"accessToken\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "02 · Consultar mi identidad",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/personal/me",
+                "description": "Respuesta esperada HTTP 200."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"accessToken\",\"baseUrl\"];",
+                      "for (const key of []) pm.collectionVariables.unset(key);",
+                      "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
+                      "const shadowed = required.filter(key => generated.includes(key) &&",
+                      "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                      "if (shadowed.length) {",
+                      "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "if (missing.length) {",
+                      "    console.warn(\"PRISALY: faltan variables para esta solicitud: \" + missing.join(\", \"));",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"JSON\", function () { pm.response.to.be.json; });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"correo\", function () { pm.expect(body.correo).to.eql(pm.environment.get(\"personnelEmail\")); });",
+                      "pm.test(\"tokenType\", function () { pm.expect(body.tokenType).to.eql(\"Bearer\"); });",
+                      "pm.test(\"authPrototype\", function () { pm.expect(body.authPrototype).to.eql(\"TD-M1-AUTH-PROVISIONAL\"); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "03 · Crear estudiante y guardar destinatario",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/v1/personal/estudiantes",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"{{nombreAlta}}\",\n  \"correo\": \"{{correoAlta}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Respuesta esperada HTTP 201."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const responsable = pm.environment.get(\"altaEstudiantePor\");",
+                      "if (![\"administrador\", \"docente\"].includes(responsable)) throw new Error(\"altaEstudiantePor debe ser administrador o docente\");",
+                      "if (responsable !== \"docente\") pm.execution.skipRequest();",
+                      "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code === 201) {",
+                      "  const e = pm.response.json();",
+                      "  pm.test(\"Cuenta activa con correo e identificador de estudiante\", () => {",
+                      "    pm.expect(e.estado).to.eql(\"Activo\");",
+                      "    pm.expect(e.idEstudiante).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(e.correo).to.be.a(\"string\").and.not.empty;",
+                      "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                      "    pm.environment.set(\"correoEstudiante\", e.correo);",
+                      "  });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "02 · Crear y publicar el caso",
+          "item": [
+            {
+              "name": "04 · Crear caso en Borrador",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"idCaso\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"estado BORRADOR e identificador\", () => { const b = pm.response.json();",
+                      "  pm.expect(b.estado).to.eql(\"BORRADOR\"); pm.expect(b.idCaso).to.eql(pm.collectionVariables.get(\"idCaso\")); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos",
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idCaso\": \"{{idCaso}}\",\n  \"titulo\": \"Postman M3 recorrido\",\n  \"tiempoEstimadoSegundos\": 1800,\n  \"historia\": \"Historia del caso de prueba\",\n  \"desarrolloSituacional\": \"Desarrollo situacional de prueba\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "05 · Consultar caso propio",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"ficha\", () => { const b = pm.response.json(); pm.expect(b.estado).to.eql(\"BORRADOR\");",
+                      "  pm.expect(b.tiempoEstimadoSegundos).to.eql(1800); });",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));",
+                      "pm.collectionVariables.set(\"etagAnterior\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}",
+                "description": "Respuesta esperada HTTP 200."
+              }
+            },
+            {
+              "name": "06 · Editar título e historia",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}",
+                "description": "Respuesta esperada HTTP 204.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Postman M3 recorrido editado\",\n  \"historia\": \"Historia editada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "07 · Consultar caso editado",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"título editado\", () => pm.expect(pm.response.json().titulo).to.eql(\"Postman M3 recorrido editado\"));",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}",
+                "description": "Respuesta esperada HTTP 200."
+              }
+            },
+            {
+              "name": "08 · Agregar escenario",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"idEscenario\", require(\"uuid\").v4());",
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"id del escenario\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"idEscenario\")));",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/escenarios",
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idEscenario\": \"{{idEscenario}}\",\n  \"titulo\": \"Escenario 1\",\n  \"contexto\": \"Contexto situacional\",\n  \"instrucciones\": \"Lea y responda\",\n  \"orden\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "09 · Agregar pregunta al escenario",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"idPregunta\", require(\"uuid\").v4());",
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idEscenario\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/escenarios/{{idEscenario}}/preguntas",
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idPregunta\": \"{{idPregunta}}\",\n  \"enunciado\": \"¿Qué decisión toma?\",\n  \"orden\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "10 · Agregar opción correcta con explicación",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"idOpcionCorrecta\", require(\"uuid\").v4());",
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idPregunta\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{idPregunta}}/opciones",
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idOpcion\": \"{{idOpcionCorrecta}}\",\n  \"texto\": \"Opción correcta\",\n  \"esCorrecta\": true,\n  \"explicacion\": \"Es correcta porque…\",\n  \"orden\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "11 · Agregar opción incorrecta con explicación",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"idOpcionIncorrecta\", require(\"uuid\").v4());",
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idPregunta\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{idPregunta}}/opciones",
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idOpcion\": \"{{idOpcionIncorrecta}}\",\n  \"texto\": \"Opción incorrecta\",\n  \"esCorrecta\": false,\n  \"explicacion\": \"Es incorrecta porque…\",\n  \"orden\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "12 · Guardar rúbrica con criterio y pregunta asociada",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idPregunta\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"rúbrica completa\", () => pm.expect(pm.response.json().completa).to.eql(true));",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/rubrica",
+                "description": "Respuesta esperada HTTP 200.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Rúbrica del caso\",\n  \"descripcion\": \"Datos almacenados sin fórmula (DD-03)\",\n  \"puntajeTotal\": 5.00,\n  \"criterios\": [{\"id\": \"c1\", \"descripcion\": \"Argumenta la decisión\", \"puntaje\": 5}],\n  \"preguntas\": [{\"idPregunta\": \"{{idPregunta}}\", \"valorPregunta\": 5.00, \"criterio\": \"c1\"}]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "13 · Consultar rúbrica",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"criterio y asociación\", () => { const b = pm.response.json(); pm.expect(b.criterios).to.have.length(1); pm.expect(b.preguntas).to.have.length(1); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/rubrica",
+                "description": "Respuesta esperada HTTP 200."
+              }
+            },
+            {
+              "name": "14 · Consultar contenido completo",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"escenario, pregunta y dos opciones con explicación\", () => { const b = pm.response.json();",
+                      "  pm.expect(b.escenarios).to.have.length(1); const p = b.escenarios[0].preguntas; pm.expect(p).to.have.length(1);",
+                      "  pm.expect(p[0].opciones).to.have.length(2); p[0].opciones.forEach(o => pm.expect(o.explicacion).to.be.a(\"string\").and.not.empty); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/contenido",
+                "description": "Respuesta esperada HTTP 200."
+              }
+            },
+            {
+              "name": "15 · Publicar caso validado",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\"];",
+                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "if (faltan.length) {",
+                      "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
+                      "  pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "if (pm.response.code >= 400) {",
+                      "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                      "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                      "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
+                      "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
+                      "}",
+                      "pm.test(\"estado PUBLICADO\", () => pm.expect(pm.response.json().estado).to.eql(\"PUBLICADO\"));",
+                      "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
+                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/publicar",
+                "description": "Respuesta esperada HTTP 200."
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Programar la sesión y convocar al estudiante",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{tokenDocente}}",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "16 · Crear sesión",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"casoId\": \"{{idCaso}}\",\n  \"titulo\": \"Sesión Postman M4\",\n  \"mensajePersonalizado\": \"Prueba PT-DCP-01\",\n  \"fechaInicio\": \"{{fechaInicio}}\",\n  \"fechaFin\": \"{{fechaFin}}\",\n  \"tiempoMaximoParticipacionSegundos\": 1800\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const inicio = Date.now();",
+                      "pm.collectionVariables.set(\"fechaInicio\", new Date(inicio).toISOString());",
+                      "pm.collectionVariables.set(\"fechaFin\", new Date(inicio + 3600000).toISOString());",
+                      "pm.collectionVariables.set(\"fechaFinActualizada\", new Date(inicio + 7200000).toISOString());",
+                      "pm.collectionVariables.set(\"estudianteId\", pm.environment.get(\"idEstudianteCreado\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"ID de sesión\", function () { pm.expect(body.id).to.be.a(\"string\"); });",
+                      "pm.test(\"Estado inicial\", function () { pm.expect(body.estado).to.eql(\"SinIniciar\"); });",
+                      "if (pm.response.code === 201) pm.collectionVariables.set(\"sesionId\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "17 · Consultar sesión",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones",
+                    "{{sesionId}}"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Misma sesión\", function () { pm.expect(body.id).to.eql(pm.collectionVariables.get(\"sesionId\")); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "18 · Actualizar sesión",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones",
+                    "{{sesionId}}"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 200.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sesión Postman M4 actualizada\",\n  \"mensajePersonalizado\": \"Actualización PT-DCP-01\",\n  \"fechaInicio\": \"{{fechaInicio}}\",\n  \"fechaFin\": \"{{fechaFinActualizada}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Título actualizado\", function () { pm.expect(body.titulo).to.eql(\"Sesión Postman M4 actualizada\"); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "19 · Crear convocatoria",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}/convocatorias",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones",
+                    "{{sesionId}}",
+                    "convocatorias"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Estudiante convocado\", function () { pm.expect(body.estudianteId).to.eql(pm.collectionVariables.get(\"estudianteId\")); });",
+                      "if (pm.response.code === 201) pm.collectionVariables.set(\"convocatoriaId\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "20 · Listar convocatorias",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}/convocatorias",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones",
+                    "{{sesionId}}",
+                    "convocatorias"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Respuesta lista\", function () { pm.expect(body).to.be.an(\"array\"); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "21 · Iniciar la sesión académica",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}/estado",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones",
+                    "{{sesionId}}",
+                    "estado"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 200.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nuevoEstado\": \"EnCurso\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Estado EnCurso\", function () { pm.expect(body.estado).to.eql(\"EnCurso\"); });",
+                      "pm.test(\"Marca real\", function () { pm.expect(body.fechaInicioReal).to.exist; });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22 · Finalizar la sesión académica",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}/estado",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "m4",
+                    "sesiones",
+                    "{{sesionId}}",
+                    "estado"
+                  ]
+                },
+                "description": "Respuesta esperada HTTP 200.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nuevoEstado\": \"Finalizado\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Estado Finalizado\", function () { pm.expect(body.estado).to.eql(\"Finalizado\"); });",
+                      "pm.test(\"Marca real\", function () { pm.expect(body.fechaFinReal).to.exist; });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "04 · Cerrar sesión del docente",
+          "item": [
+            {
+              "name": "23 · Cerrar sesión",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/v1/personal/cerrar-sesion",
+                "description": "Respuesta esperada HTTP 204."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const required = [\"accessToken\",\"baseUrl\"];",
+                      "for (const key of []) pm.collectionVariables.unset(key);",
+                      "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
+                      "const shadowed = required.filter(key => generated.includes(key) &&",
+                      "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                      "if (shadowed.length) {",
+                      "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
+                      "    pm.execution.skipRequest();",
+                      "}",
+                      "if (missing.length) {",
+                      "    console.warn(\"PRISALY: faltan variables para esta solicitud: \" + missing.join(\", \"));",
+                      "    pm.execution.skipRequest();",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+                      "if (pm.response.code === 204) {",
+                      "  pm.collectionVariables.unset(\"accessToken\");",
+                      "  pm.collectionVariables.unset(\"tokenDocente\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Estudiante",
+      "item": [
+        {
+          "name": "01 · Solicitar código por correo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/acceso-estudiante/solicitar",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoEstudiante}}\"\n}"
+            },
+            "description": "Respuesta esperada HTTP 202."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Solicitud identificada\", () => {",
+                  "  const id = pm.response.json().challengeId;",
+                  "  pm.expect(id).to.be.a(\"string\").and.not.empty;",
+                  "  pm.collectionVariables.set(\"challengeId\", id);",
+                  "  pm.environment.set(\"codigo\", \"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Validar el código recibido",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/acceso-estudiante/validar",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"codigo\": \"{{codigo}}\"\n}"
+            },
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sesión de estudiante emitida\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/prisaly_estudiante=[^;]+;/));",
+                  "if (pm.response.code === 204) pm.environment.set(\"codigo\", \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Consultar mis convocatorias",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/convocatorias",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "description": "Respuesta esperada HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lista de convocatorias\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 · Cerrar mi sesión",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/acceso-estudiante/cerrar-sesion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Cookie retirada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"Max-Age=0\"));",
+                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"challengeId\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
