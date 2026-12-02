@@ -38,6 +38,12 @@ public class CasoCommandUpdateAdapter implements CasoUpdatePort {
     public static final String OPTION_ADD_REQUIRES_DRAFT = "OPTION_ADD_REQUIRES_DRAFT";
     public static final String OPTION_ID_IN_USE = "OPTION_ID_IN_USE";
     public static final String RUBRIC_SAVE_REQUIRES_DRAFT = "RUBRIC_SAVE_REQUIRES_DRAFT";
+    /** DC-CIERRE-FUNCIONAL-04: edit, delete or reorder of evaluable content outside a draft. */
+    public static final String CONTENT_EDIT_REQUIRES_DRAFT = "CONTENT_EDIT_REQUIRES_DRAFT";
+    /** DC-CIERRE-FUNCIONAL-04: a reorder must list exactly the current children of the parent. */
+    public static final String ORDER_SET_MISMATCH = "ORDER_SET_MISMATCH";
+    /** Temporary offset used to move orders out of the unique range before renumbering 1..n. */
+    private static final int ORDEN_TEMPORAL = 1_000_000;
     private final EntityManagerFactory emf;
     private final CasoJpaAggregateReader reader;
     private final TransactionTemplate transaction;
@@ -122,6 +128,16 @@ public class CasoCommandUpdateAdapter implements CasoUpdatePort {
                 && !"Borrador".equals(snapshot.caso().estado())) {
             throw error(RUBRIC_SAVE_REQUIRES_DRAFT, "Saving a rubric requires a draft case");
         }
+        if (commands.stream().anyMatch(CasoCommandUpdateAdapter::edicionDeBorrador)
+                && !"Borrador".equals(snapshot.caso().estado())) {
+            throw error(CONTENT_EDIT_REQUIRES_DRAFT, "Editing evaluable content requires a draft case");
+        }
+    }
+
+    private static boolean edicionDeBorrador(CasoUpdateCommand command) {
+        return command instanceof ActualizarOpcionCommand || command instanceof MarcarOpcionCorrectaCommand
+                || command instanceof EliminarPreguntaCommand || command instanceof ReordenarPreguntasCommand
+                || command instanceof ReordenarOpcionesCommand;
     }
 
     static void assertOfficialContentGuards(Connection connection) throws SQLException {
@@ -186,6 +202,31 @@ public class CasoCommandUpdateAdapter implements CasoUpdatePort {
             case EliminarOpcionCommand c -> snapshot.opciones().stream().anyMatch(o -> o.idOpcion().equals(c.idOpcion()));
             case GuardarRubricaCommand c -> c.preguntas().stream().allMatch(a ->
                     snapshot.preguntas().stream().anyMatch(p -> p.idPregunta().equals(a.idPregunta())));
+            case ActualizarOpcionCommand c -> snapshot.opciones().stream().anyMatch(o -> o.idOpcion().equals(c.idOpcion()));
+            case MarcarOpcionCorrectaCommand c -> snapshot.opciones().stream().anyMatch(o -> o.idOpcion().equals(c.idOpcion()));
+            case EliminarPreguntaCommand c -> snapshot.preguntas().stream().anyMatch(p -> p.idPregunta().equals(c.idPregunta()));
+            case ReordenarPreguntasCommand c -> {
+                if (snapshot.escenarios().stream().noneMatch(e -> e.idEscenario().equals(c.idEscenario()))) {
+                    throw error(ELEMENT_NOT_IN_CASE, "Scenario does not exist in this case");
+                }
+                var actuales = snapshot.preguntas().stream().filter(p -> p.idEscenario().equals(c.idEscenario()))
+                        .map(CasoJpaAggregateSnapshot.PreguntaRow::idPregunta).collect(java.util.stream.Collectors.toSet());
+                if (!actuales.equals(java.util.Set.copyOf(c.preguntas()))) {
+                    throw error(ORDER_SET_MISMATCH, "The new order must list exactly the questions of the scenario");
+                }
+                yield true;
+            }
+            case ReordenarOpcionesCommand c -> {
+                if (snapshot.preguntas().stream().noneMatch(p -> p.idPregunta().equals(c.idPregunta()))) {
+                    throw error(ELEMENT_NOT_IN_CASE, "Question does not exist in this case");
+                }
+                var actuales = snapshot.opciones().stream().filter(o -> o.idPregunta().equals(c.idPregunta()))
+                        .map(CasoJpaAggregateSnapshot.OpcionRespuestaRow::idOpcion).collect(java.util.stream.Collectors.toSet());
+                if (!actuales.equals(java.util.Set.copyOf(c.opciones()))) {
+                    throw error(ORDER_SET_MISMATCH, "The new order must list exactly the options of the question");
+                }
+                yield true;
+            }
         };
         if (!belongs) { throw error(ELEMENT_NOT_IN_CASE, "Element does not exist in this case"); }
     }
@@ -271,6 +312,70 @@ public class CasoCommandUpdateAdapter implements CasoUpdatePort {
                 try (var statement = connection.prepareStatement("DELETE FROM public.\"OpcionRespuesta\" WHERE \"idOpcion\" = ?")) {
                     statement.setObject(1, c.idOpcion());
                     if (statement.executeUpdate() != 1) { throw error(ELEMENT_NOT_IN_CASE, "Option is no longer present"); }
+                }
+            }
+            case ActualizarOpcionCommand c -> change(connection, "OpcionRespuesta", "idOpcion", c.idOpcion(),
+                    switch (c.campo()) {
+                        case TEXTO -> "texto";
+                        case EXPLICACION -> "explicacion";
+                    }, c.valor());
+            case MarcarOpcionCorrectaCommand c -> {
+                // Unmark first so ux_opcion_max_una_correcta never sees two correct options of the question.
+                try (var statement = connection.prepareStatement("""
+                        UPDATE public."OpcionRespuesta" SET "esCorrecta" = false
+                        WHERE "esCorrecta" AND "idOpcion" <> ?
+                          AND "idPregunta" = (SELECT "idPregunta" FROM public."OpcionRespuesta" WHERE "idOpcion" = ?)
+                        """)) {
+                    statement.setObject(1, c.idOpcion());
+                    statement.setObject(2, c.idOpcion());
+                    statement.executeUpdate();
+                }
+                try (var statement = connection.prepareStatement(
+                        "UPDATE public.\"OpcionRespuesta\" SET \"esCorrecta\" = true WHERE \"idOpcion\" = ? AND NOT \"esCorrecta\"")) {
+                    statement.setObject(1, c.idOpcion());
+                    statement.executeUpdate();
+                }
+            }
+            case EliminarPreguntaCommand c -> {
+                // Draft only (no attempts can reference it): rubric association and options go first (FK RESTRICT).
+                for (String tabla : new String[] {"RubricaPregunta", "OpcionRespuesta"}) {
+                    try (var statement = connection.prepareStatement(
+                            "DELETE FROM public.\"" + tabla + "\" WHERE \"idPregunta\" = ?")) {
+                        statement.setObject(1, c.idPregunta());
+                        statement.executeUpdate();
+                    }
+                }
+                try (var statement = connection.prepareStatement("DELETE FROM public.\"Pregunta\" WHERE \"idPregunta\" = ?")) {
+                    statement.setObject(1, c.idPregunta());
+                    if (statement.executeUpdate() != 1) { throw error(ELEMENT_NOT_IN_CASE, "Question is no longer present"); }
+                }
+            }
+            case ReordenarPreguntasCommand c -> reordenar(connection, "Pregunta", "idPregunta", "idEscenario",
+                    c.idEscenario(), c.preguntas());
+            case ReordenarOpcionesCommand c -> reordenar(connection, "OpcionRespuesta", "idOpcion", "idPregunta",
+                    c.idPregunta(), c.opciones());
+        }
+    }
+
+    /** Two phases: move every sibling out of range, then number 1..n, so the per-parent unique order never collides. */
+    private static void reordenar(Connection connection, String table, String idColumn, String parentColumn,
+            UUID parent, List<UUID> ids) throws SQLException {
+        // Identifiers come only from the closed command switch above. Values are always bound.
+        try (var statement = connection.prepareStatement("UPDATE public.\"" + table + "\" SET \"orden\" = \"orden\" + "
+                + ORDEN_TEMPORAL + " WHERE \"" + parentColumn + "\" = ?")) {
+            statement.setObject(1, parent);
+            if (statement.executeUpdate() != ids.size()) {
+                throw error(ORDER_SET_MISMATCH, "The children of the parent changed during the reorder");
+            }
+        }
+        try (var statement = connection.prepareStatement("UPDATE public.\"" + table + "\" SET \"orden\" = ? WHERE \""
+                + idColumn + "\" = ? AND \"" + parentColumn + "\" = ?")) {
+            for (int i = 0; i < ids.size(); i++) {
+                statement.setInt(1, i + 1);
+                statement.setObject(2, ids.get(i));
+                statement.setObject(3, parent);
+                if (statement.executeUpdate() != 1) {
+                    throw error(ORDER_SET_MISMATCH, "The children of the parent changed during the reorder");
                 }
             }
         }

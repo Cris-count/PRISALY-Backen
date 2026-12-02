@@ -118,6 +118,54 @@ public sealed interface CasoUpdateCommand {
         public EliminarOpcionCommand { Objects.requireNonNull(idOpcion, "idOpcion"); }
     }
 
+    /** DC-CIERRE-FUNCIONAL-04: draft-only option edit. Correctness changes only through {@link MarcarOpcionCorrectaCommand}. */
+    record ActualizarOpcionCommand(UUID idOpcion, CampoOpcion campo, Object valor) implements CasoUpdateCommand {
+        public ActualizarOpcionCommand {
+            Objects.requireNonNull(idOpcion, "idOpcion");
+            Objects.requireNonNull(campo, "campo");
+            requiredText(valor, Integer.MAX_VALUE); // RF-07/RF-08: text and explanation stay mandatory.
+        }
+    }
+
+    /**
+     * DC-CIERRE-FUNCIONAL-04: makes this option the single correct answer of its question (single choice, as M5/M6
+     * grade it). The previous correct option is unmarked in the same transaction; no partial scoring is introduced.
+     */
+    record MarcarOpcionCorrectaCommand(UUID idOpcion) implements CasoUpdateCommand {
+        public MarcarOpcionCorrectaCommand { Objects.requireNonNull(idOpcion, "idOpcion"); }
+    }
+
+    /** DC-CIERRE-FUNCIONAL-04: draft-only removal of a question with its options and rubric association. */
+    record EliminarPreguntaCommand(UUID idPregunta) implements CasoUpdateCommand {
+        public EliminarPreguntaCommand { Objects.requireNonNull(idPregunta, "idPregunta"); }
+    }
+
+    /** DC-CIERRE-FUNCIONAL-04: complete new order (1..n) of the questions of one scenario. */
+    record ReordenarPreguntasCommand(UUID idEscenario, List<UUID> preguntas) implements CasoUpdateCommand {
+        public ReordenarPreguntasCommand {
+            Objects.requireNonNull(idEscenario, "idEscenario");
+            preguntas = distinctIds(preguntas);
+        }
+    }
+
+    /** DC-CIERRE-FUNCIONAL-04: complete new order (1..n) of the options of one question. */
+    record ReordenarOpcionesCommand(UUID idPregunta, List<UUID> opciones) implements CasoUpdateCommand {
+        public ReordenarOpcionesCommand {
+            Objects.requireNonNull(idPregunta, "idPregunta");
+            opciones = distinctIds(opciones);
+        }
+    }
+
+    enum CampoOpcion { TEXTO, EXPLICACION }
+
+    private static List<UUID> distinctIds(List<UUID> ids) {
+        List<UUID> copy = List.copyOf(Objects.requireNonNull(ids, "ids"));
+        if (copy.isEmpty() || copy.stream().distinct().count() != copy.size()) {
+            throw new IllegalArgumentException("A non-empty list of distinct identifiers is required");
+        }
+        return copy;
+    }
+
     private static void optionalText(Object value, int maximumLength) {
         if (value != null && (!(value instanceof String text)
                 || text.codePointCount(0, text.length()) > maximumLength)) {

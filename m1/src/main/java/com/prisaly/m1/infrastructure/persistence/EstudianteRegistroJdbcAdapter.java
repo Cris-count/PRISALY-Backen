@@ -33,4 +33,18 @@ public class EstudianteRegistroJdbcAdapter implements EstudianteRegistroPort {
                 (rs, n) -> new EstudianteRegistrado(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getString(3), rs.getString(4), rs.getString(5)), normalizado);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EstudianteRegistrado> buscar(String texto, int limite) {
+        String t = texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT);
+        // The text is a literal: LIKE wildcards typed by the user are escaped.
+        String patron = "%" + t.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return jdbc.query("SELECT u.\"idUsuario\", e.\"idEstudiante\", u.\"nombre\", u.\"correo\", u.\"estado\""
+                + " FROM \"Estudiante\" e JOIN \"Usuario\" u ON u.\"idUsuario\" = e.\"idUsuario\""
+                + " WHERE lower(u.\"nombre\") LIKE ? ESCAPE '!' OR lower(u.\"correo\") LIKE ? ESCAPE '!'"
+                + " ORDER BY lower(u.\"nombre\"), lower(u.\"correo\") LIMIT ?",
+                (rs, n) -> new EstudianteRegistrado(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getString(5)), patron, patron, limite);
+    }
 }
