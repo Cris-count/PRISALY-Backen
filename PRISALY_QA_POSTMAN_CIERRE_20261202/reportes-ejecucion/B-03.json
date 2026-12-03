@@ -1,0 +1,397 @@
+{
+  "perfil": "B",
+  "responsable": "administrador",
+  "codigoSalida": 1,
+  "pasos": [
+    {
+      "caso": "Verificar API y ambiente",
+      "http": 200,
+      "ms": 62,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Servicio PRISALY",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "01 · Autenticar administrador",
+      "http": 200,
+      "ms": 380,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "token recibido",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "rol ADMINISTRADOR",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "08 · Crear estudiante y guardar destinatario",
+      "http": 201,
+      "ms": 257,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Cuenta activa con correo e identificador de estudiante",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "01 · Solicitar código por correo",
+      "http": 202,
+      "ms": 73,
+      "aserciones": [
+        {
+          "nombre": "HTTP 202",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Solicitud identificada",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "02 · M7 · Validar el código recibido por correo",
+      "http": 204,
+      "ms": 69,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Sesión de estudiante emitida",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "DH-01 | Listado de casos deshabilitado (GET /v1/casos)",
+      "http": 401,
+      "ms": 7,
+      "aserciones": [
+        {
+          "nombre": "HTTP 405",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "El recurso admite POST",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-02 | Inicio de intento deshabilitado",
+      "http": 400,
+      "ms": 31,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-03 | Finalizar intento deshabilitado",
+      "http": 400,
+      "ms": 8,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-04 | Consultar intento sin sesión de estudiante",
+      "http": 401,
+      "ms": 11,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código UNAUTHENTICATED",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "DH-05 | Guardar respuesta sin sesión de estudiante",
+      "http": 400,
+      "ms": 8,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Código UNAUTHENTICATED",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-06 | Contenido del intento sin sesión de estudiante",
+      "http": 400,
+      "ms": 10,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Código UNAUTHENTICATED",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-07 | Fases del intento deshabilitadas (fases.http)",
+      "http": 400,
+      "ms": 7,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-08 | Evaluar intento deshabilitado (evaluacion)",
+      "http": 401,
+      "ms": 6,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-09 | Consultar calificación docente deshabilitada",
+      "http": 401,
+      "ms": 5,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-10 | Liberar calificación deshabilitada (liberacion)",
+      "http": 400,
+      "ms": 6,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-11 | Calificación del estudiante deshabilitada",
+      "http": 400,
+      "ms": 9,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-12 | Retroalimentación docente deshabilitada",
+      "http": 400,
+      "ms": 6,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "DH-13 | Reporte de participación deshabilitado (reportes)",
+      "http": 400,
+      "ms": 7,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "Sin error de dominio de un controlador activo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "404 de enrutamiento sobre la ruta solicitada",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "04 · Cerrar mi sesión",
+      "http": 204,
+      "ms": 19,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Cookie retirada",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "09 · Cerrar sesión",
+      "http": 204,
+      "ms": 19,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        }
+      ]
+    }
+  ],
+  "incidencias": [
+    {
+      "caso": "DH-01 | Listado de casos deshabilitado (GET /v1/casos)",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-02 | Inicio de intento deshabilitado",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-03 | Finalizar intento deshabilitado",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-04 | Consultar intento sin sesión de estudiante",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-05 | Guardar respuesta sin sesión de estudiante",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-06 | Contenido del intento sin sesión de estudiante",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-07 | Fases del intento deshabilitadas (fases.http)",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-08 | Evaluar intento deshabilitado (evaluacion)",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-09 | Consultar calificación docente deshabilitada",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-10 | Liberar calificación deshabilitada (liberacion)",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-11 | Calificación del estudiante deshabilitada",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-12 | Retroalimentación docente deshabilitada",
+      "tipo": "Error"
+    },
+    {
+      "caso": "DH-13 | Reporte de participación deshabilitado (reportes)",
+      "tipo": "Error"
+    }
+  ]
+}

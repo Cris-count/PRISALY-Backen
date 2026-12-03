@@ -48,6 +48,10 @@ cfg = {
     "prisaly.m7.worker.lease-segundos":60,"prisaly.m7.worker.lote":10,"prisaly.m7.codigo-acceso.worker.lote":10,
     "prisaly.m7.codigo-acceso.worker.enabled":True,"prisaly.m7.codigo-acceso.worker.intervalo-ms":1000
 }
+if activo:
+    cfg["spring.flyway.locations"] += ",classpath:db/f303r-propuesta"
+    cfg["prisaly.m4.schema-contract"] = "bd0052-v013-integral-dc92-sim-f303r"
+    cfg["prisaly.m3.recuperacion-valores.enabled"] = True
 for flag in ("m3.listado","m3.narrativa.publicacion","m5.exploracion.fases","m5.exploracion.fases.http","m5.inicio-finalizacion.publicacion","m4.consulta-participaciones","m6.evaluacion","m6.liberacion","m6.retroalimentacion","m7.reportes.participacion"):
     cfg["prisaly."+flag+".enabled"] = activo
 env.update(SPRING_APPLICATION_JSON=json.dumps(cfg),DATABASE_PASSWORD=env.pop("POSTGRES_PASSWORD"),DATABASE_USER="qa",DATABASE_URL="jdbc:postgresql://127.0.0.1:"+port("pg","5432/tcp")+"/qa?sslmode=disable")
@@ -66,4 +70,3 @@ preparado=docker("exec",nombre+"-pg","psql","-At","-U","qa","-d","qa","-c", """S
 for fichero in (() if preparado else ("bruno/scripts/m1-bruno-seed-local.sql","docs/provision/pd01-inicializacion.sql","docs/provision/pd01-p78-rol-estudiante.sql","qa/m1-postman/fixture-administrador.sql")):
     docker("exec","-i",nombre+"-pg","psql","-Xq","-v","ON_ERROR_STOP=1","-U","qa","-d","qa",datos=Path(fichero).read_text(encoding="utf-8"))
 print(f"Ambiente {entorno} en {puerto}, buzón local en {mail}, PID {proceso.pid}.")
-
