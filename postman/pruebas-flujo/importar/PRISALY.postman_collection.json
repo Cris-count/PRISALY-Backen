@@ -696,6 +696,50 @@
           "name": "02 · Crear y publicar el caso",
           "item": [
             {
+              "name": "ACT-01 · Buscar al estudiante dado de alta",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/v1/personal/estudiantes?q={{idBusquedaCorreo}}",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set(\"idBusquedaCorreo\",encodeURIComponent(pm.environment.get(\"correoEstudiante\")||\"\"));",
+                      "const faltan=[\"baseUrl\",\"idBusquedaCorreo\",\"origen\",\"tokenDocente\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Buscar al estudiante dado de alta\",()=>{ const b=pm.response.json();",
+                      "const e=b.items.find(e=>e.idEstudiante===pm.environment.get(\"idEstudianteCreado\")); pm.expect(e.correo).to.eql(pm.environment.get(\"correoEstudiante\")); pm.expect(e.nombre).to.eql(pm.environment.get(\"nombreAlta\"));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "04 · Crear caso en Borrador",
               "event": [
                 {
@@ -1221,6 +1265,470 @@
               }
             },
             {
+              "name": "ACT-03 · Crear pregunta auxiliar",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/escenarios/{{idEscenario}}/preguntas",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idPregunta\": \"{{preguntaAux}}\",\n  \"enunciado\": \"Pregunta auxiliar QA\",\n  \"orden\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set(\"preguntaAux\",pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"idEscenario\",\"origen\",\"tokenDocente\",\"etag\",\"preguntaAux\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                      "pm.test(\"Crear pregunta auxiliar\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"preguntaAux\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-04 · Editar pregunta",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{preguntaAux}}",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enunciado\": \"Pregunta auxiliar revisada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"preguntaAux\",\"origen\",\"tokenDocente\",\"etag\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Editar pregunta\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"preguntaAux\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-05 · Reordenar preguntas",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/escenarios/{{idEscenario}}/preguntas/orden",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orden\": [\n    \"{{preguntaAux}}\",\n    \"{{idPregunta}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"idEscenario\",\"origen\",\"tokenDocente\",\"etag\",\"preguntaAux\",\"idPregunta\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Reordenar preguntas\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"idEscenario\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-06 · Eliminar pregunta auxiliar",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{preguntaAux}}",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"preguntaAux\",\"origen\",\"tokenDocente\",\"etag\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Eliminar pregunta auxiliar\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"preguntaAux\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-07 · Crear opción auxiliar",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{idPregunta}}/opciones",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idOpcion\": \"{{opcionAux}}\",\n  \"texto\": \"Alternativa auxiliar\",\n  \"esCorrecta\": false,\n  \"explicacion\": \"Explicación de práctica\",\n  \"orden\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set(\"opcionAux\",pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"idPregunta\",\"origen\",\"tokenDocente\",\"etag\",\"opcionAux\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                      "pm.test(\"Crear opción auxiliar\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"opcionAux\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-08 · Editar opción",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/opciones/{{opcionAux}}",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"texto\": \"Alternativa revisada\",\n  \"explicacion\": \"Explicación revisada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"opcionAux\",\"origen\",\"tokenDocente\",\"etag\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Editar opción\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"opcionAux\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-09 · Reordenar opciones",
+              "request": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/preguntas/{{idPregunta}}/opciones/orden",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orden\": [\n    \"{{idOpcionCorrecta}}\",\n    \"{{opcionAux}}\",\n    \"{{idOpcionIncorrecta}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"idPregunta\",\"origen\",\"tokenDocente\",\"etag\",\"idOpcionCorrecta\",\"opcionAux\",\"idOpcionIncorrecta\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Reordenar opciones\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"idPregunta\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-10 · Eliminar opción auxiliar",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/opciones/{{opcionAux}}",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{etag}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"opcionAux\",\"origen\",\"tokenDocente\",\"etag\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Eliminar opción auxiliar\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.id).to.eql(pm.environment.get(\"opcionAux\"));",
+                      "const tag=pm.response.headers.get(\"ETag\"); pm.expect(tag).to.be.a(\"string\").and.not.empty; pm.environment.set(\"etag\",tag);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "12 · Guardar rúbrica con criterio y pregunta asociada",
               "event": [
                 {
@@ -1450,6 +1958,105 @@
                 "url": "{{baseUrl}}/v1/casos/{{idCaso}}/publicar",
                 "description": "Respuesta esperada HTTP 200."
               }
+            },
+            {
+              "name": "ACT-14 · Consultar si la rúbrica admite recuperación",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/recuperacion-valores",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"origen\",\"tokenDocente\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                      "pm.test(\"Consultar si la rúbrica admite recuperación\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.idCaso).to.eql(pm.environment.get(\"idCaso\")); pm.expect(b.elegible).to.be.false; pm.expect(b.motivoNoElegible).to.eql(\"RECOVERY_NO_MISSING_VALUES\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ACT-15 · Rechazar recuperación sobre rúbrica completa",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/v1/casos/{{idCaso}}/recuperacion-valores",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{origen}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenDocente}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"motivo\": \"Comprobación de integridad de la rúbrica de práctica\",\n  \"confirmacion\": true,\n  \"valores\": [\n    {\n      \"idPregunta\": \"{{idPregunta}}\",\n      \"valorPregunta\": 5\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const faltan=[\"baseUrl\",\"idCaso\",\"origen\",\"tokenDocente\",\"idPregunta\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                      "pm.test(\"Rechazar recuperación sobre rúbrica completa\",()=>{ const b=pm.response.json();",
+                      "pm.expect(b.code).to.eql(\"RECOVERY_NO_MISSING_VALUES\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },
@@ -1706,7 +2313,8 @@
                     "exec": [
                       "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                       "const body = pm.response.json();",
-                      "pm.test(\"Respuesta lista\", function () { pm.expect(body).to.be.an(\"array\"); });"
+                      "pm.test(\"Respuesta lista\", function () { pm.expect(body).to.be.an(\"array\"); });",
+                      "pm.test(\"Datos del estudiante convocado\",()=>{const e=pm.response.json().find(x=>x.estudianteId===pm.environment.get(\"idEstudianteCreado\")); pm.expect(e.estudianteCorreo).to.eql(pm.environment.get(\"correoEstudiante\")); pm.expect(e.estudianteNombre).to.eql(pm.environment.get(\"nombreAlta\"));});"
                     ]
                   }
                 }
@@ -2001,6 +2609,45 @@
                   "  pm.environment.set(\"idConvocatoria\",convocatoria.idConvocatoria); pm.environment.set(\"convocatoriaId\",convocatoria.idConvocatoria);",
                   "  if (convocatoria.idCaso) { pm.environment.set(\"idCaso\",convocatoria.idCaso); pm.environment.set(\"idCaso\",convocatoria.idCaso); }",
                   "  if (convocatoria.idEstudiante) { pm.environment.set(\"idEstudiante\",convocatoria.idEstudiante); pm.environment.set(\"idEstudiante\",convocatoria.idEstudiante); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACT-02 · Consultar mi perfil estudiantil",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/me",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltan=[\"baseUrl\",\"origen\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Consultar mi perfil estudiantil\",()=>{ const b=pm.response.json();",
+                  "pm.expect(b).to.have.all.keys(\"nombre\",\"correo\"); pm.expect(b.correo).to.eql(pm.environment.get(\"correoEstudiante\")); pm.expect(b.nombre).to.eql(pm.environment.get(\"nombreAlta\"));",
                   "});"
                 ]
               }
@@ -2759,6 +3406,84 @@
           ]
         },
         {
+          "name": "ACT-11 · Ver intento propio EnCurso",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltan=[\"baseUrl\",\"origen\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Ver intento propio EnCurso\",()=>{ const b=pm.response.json();",
+                  "const i=b.intentos.find(x=>x.idIntento===pm.environment.get(\"idIntento\")); pm.expect(i.idSesion).to.eql(pm.environment.get(\"sesionId\")); pm.expect(i.estado).to.eql(\"EnCurso\"); pm.expect(i.numeroIntento).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACT-12 · Consultar expediente del intento",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/expediente",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltan=[\"baseUrl\",\"idIntento\",\"origen\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Consultar expediente del intento\",()=>{ const b=pm.response.json();",
+                  "pm.expect(b).to.have.all.keys(\"idIntento\",\"titulo\"); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.titulo).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "M5-02 · Consultar intento",
           "request": {
             "method": "GET",
@@ -2970,6 +3695,45 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"Intento finalizado\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.estado).to.eql(\"Finalizado\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ACT-13 · Ver intento propio Finalizado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltan=[\"baseUrl\",\"origen\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Ver intento propio Finalizado\",()=>{ const b=pm.response.json();",
+                  "const i=b.intentos.find(x=>x.idIntento===pm.environment.get(\"idIntento\")); pm.expect(i.idSesion).to.eql(pm.environment.get(\"sesionId\")); pm.expect(i.estado).to.eql(\"Finalizado\"); pm.expect(i.numeroIntento).to.be.above(0);",
+                  "});"
                 ]
               }
             }

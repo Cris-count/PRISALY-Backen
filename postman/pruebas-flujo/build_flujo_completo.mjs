@@ -1,3 +1,4 @@
+import {incorporarFlujos} from "./flujos-diciembre.mjs";
 // Regenera el recorrido académico y la colección independiente de flags desde sus fuentes.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -581,6 +582,7 @@ const coleccion = {
     {name: "M6 · Evaluación y calificaciones (publicación habilitada)", item: notas},
   ]
 };
+incorporarFlujos(coleccion);
 const ambiente = {
   name: "PRISALY local V2 Corregido", _postman_variable_scope: "environment",
   values: [

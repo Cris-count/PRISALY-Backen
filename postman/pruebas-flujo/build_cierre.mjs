@@ -1,3 +1,4 @@
+import {incorporarFlujos} from "./flujos-diciembre.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -7,6 +8,10 @@ const resultados = path.join(raiz, "PRISALY_QA_POSTMAN_CIERRE_20261202");
 const leer = ruta => JSON.parse(fs.readFileSync(path.join(raiz, ruta)));
 const guardar = (ruta, obj) => fs.writeFileSync(path.join(resultados, ruta), JSON.stringify(obj, null, 2)+"\n");
 const origen = leer("postman/pruebas-flujo/importar/PRISALY.postman_collection.json");
+function quitarPasosNuevos(items) {
+  return items.filter(p => !p.name.startsWith("ACT-")).map(p => p.item ? {...p, item:quitarPasosNuevos(p.item)} : p);
+}
+origen.item = quitarPasosNuevos(origen.item);
 const entorno = leer("postman/pruebas-flujo/importar/PRISALY.postman_environment.json");
 const [admin, docente, alumno, negativos, reglas, flagsAdmin, flagsEst] = origen.item;
 const m5 = origen.item.find(g => g.name.startsWith("M5 · Participación e intentos"));
@@ -203,15 +208,12 @@ a[4].item.splice(1,0,fechasInvalidas,duracion);
 a[6].item.push(hoja("Repetición sin autorización","POST","/v1/estudiantes/sesiones/{{sesionId}}/intentos",409,[codigo("REPETICION_NO_HABILITADA")]));
 a[7].item.push(hoja("Descargar reporte de participación","GET","/v1/docente/sesiones/{{sesionId}}/reporte-participacion",200,[comprobar("CSV de la sesión","pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'); pm.expect(pm.response.text().trim().split(/\\r?\\n/)).to.have.length.above(1);")],null,"tokenDocente"));const b=[grupo("00 · Verificar ambiente",[health]),grupo("01 · Preparar identidades",[adm[0],adm.at(-1),pedir,validar]),grupo("02 · DH-01 a DH-13",dh),grupo("03 · Cerrar sesiones",[salir,admin.item.at(-1)])];
 for(const [perfil,grupos,nombre] of [["A",a,"PRISALY · Práctica integrada"],["B",b,"PRISALY · QA funcionalidades deshabilitadas"]]){
-    guardar("colecciones/"+perfil+".postman_collection.json",preparar(nombre,perfil,grupos));
+    const coleccion = preparar(nombre,perfil,grupos);
+    if (perfil==="A") incorporarFlujos(coleccion,true);
+    guardar("colecciones/"+perfil+".postman_collection.json",coleccion);
     const e=copiar(entorno);e.name="PRISALY QA "+(perfil==="A"?"funcional habilitado":"funcionalidades deshabilitadas");
     const valores={baseUrl:"http://127.0.0.1:"+(perfil==="A"?18082:18083)+"/api",adminEmail:"admin.qa@prisaly.invalid",altaEstudiantePor:perfil==="B"?"administrador":"docente",nombreAlta:"Estudiante QA",personnelEmail:""};
     for(const v of e.values)if(v.key in valores)v.value=valores[v.key];
     for(const [key,value] of Object.entries({perfilQA:perfil,puertoBuzon:perfil==="A"?"18182":"18183"}))e.values.push({key,value,enabled:true});
     guardar("ambientes/"+perfil+".postman_environment.json",e);
 }
-
-
-
-
-
