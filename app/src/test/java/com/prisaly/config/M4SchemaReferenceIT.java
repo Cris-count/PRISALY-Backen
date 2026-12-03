@@ -48,6 +48,10 @@ class M4SchemaReferenceIT {
             exportar(output, M4SchemaContract.V013_INTEGRAL_DC92_SIM, "classpath:db/migration", "classpath:db/dd02b-propuesta",
                     "classpath:db/m6-propuesta", "classpath:db/d05-propuesta", "classpath:db/dc92-propuesta",
                     "classpath:db/sim-integral-propuesta");
+            // DC-CIERRE-EVALUACION-FINAL-02: the above plus V027 (db/f303r-propuesta), audited F303 recovery.
+            exportar(output, M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R, "classpath:db/migration", "classpath:db/dd02b-propuesta",
+                    "classpath:db/m6-propuesta", "classpath:db/d05-propuesta", "classpath:db/dc92-propuesta",
+                    "classpath:db/sim-integral-propuesta", "classpath:db/f303r-propuesta");
         } finally {
             M4SchemaFixture.borrar(historico);
         }

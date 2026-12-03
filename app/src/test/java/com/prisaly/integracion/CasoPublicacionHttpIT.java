@@ -126,6 +126,32 @@ class CasoPublicacionHttpIT {
         assertEquals("Borrador", estado(caso));
     }
 
+    /** DC-CIERRE-EVALUACION-FINAL-01: criteria without a value for every question can no longer be published. */
+    @Test void preguntasSinValorImpidenPublicarYUnValorInvalidoNoSeGuarda() throws Exception {
+        Cuenta c = cuenta(PUBLICAR);
+        UUID caso = casoSinRubrica(c);
+        guardarRubrica(c, caso, "{\"nombre\":\"Solo criterios\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}]}");
+        String antes = etag(caso, c);
+        var sinValores = accion(c, caso, "publicar", antes);
+        assertEquals(409, sinValores.statusCode(), sinValores.body());
+        assertTrue(sinValores.body().contains("QUESTION_WEIGHTS_INCOMPLETE"), sinValores.body());
+        assertEquals("Borrador", estado(caso));
+        assertEquals(antes, etag(caso, c), "nothing changes on rejection");
+        UUID pregunta = preguntasDe(caso).get(0);
+        var cero = http.send(req("/v1/casos/" + caso + "/rubrica", c).header("Content-Type", "application/json")
+                .header("If-Match", etag(caso, c)).PUT(HttpRequest.BodyPublishers.ofString(
+                        "{\"nombre\":\"R\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}],"
+                        + "\"preguntas\":[{\"idPregunta\":\"" + pregunta + "\",\"valorPregunta\":0,\"criterio\":\"c\"}]}")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(400, cero.statusCode(), cero.body());
+        assertEquals(0, asociacionesDe(caso));
+        guardarRubrica(c, caso, "{\"nombre\":\"R\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}],"
+                + "\"preguntas\":[" + pesos(caso) + "]}");
+        var valida = accion(c, caso, "publicar", etag(caso, c));
+        assertEquals(200, valida.statusCode(), valida.body());
+        assertEquals("Publicado", estado(caso));
+    }
+
     @Test void precondicionesHttp() throws Exception {
         Cuenta c = cuenta(PUBLICAR);
         UUID caso = casoCompleto(c);
@@ -318,8 +344,17 @@ class CasoPublicacionHttpIT {
     }
     private UUID casoCompleto(Cuenta c) throws Exception {
         UUID caso = casoSinRubrica(c);
-        guardarRubrica(c, caso, "{\"nombre\":\"R\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}]}");
+        // DC-CIERRE-EVALUACION-FINAL-01: a complete case gives every question a value (M6 grades with it).
+        guardarRubrica(c, caso, "{\"nombre\":\"R\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}],"
+                + "\"preguntas\":[" + pesos(caso) + "]}");
         return caso;
+    }
+    private String pesos(UUID caso) {
+        StringBuilder pesos = new StringBuilder();
+        for (UUID p : preguntasDe(caso)) {
+            pesos.append(pesos.isEmpty() ? "" : ",").append("{\"idPregunta\":\"").append(p).append("\",\"valorPregunta\":2.5,\"criterio\":\"c\"}");
+        }
+        return pesos.toString();
     }
     private void guardarRubrica(Cuenta c, UUID caso, String body) throws Exception {
         var r = http.send(req("/v1/casos/" + caso + "/rubrica", c).header("Content-Type", "application/json").header("If-Match", etag(caso, c))

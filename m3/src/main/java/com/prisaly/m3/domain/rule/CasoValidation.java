@@ -5,6 +5,10 @@ import com.prisaly.m3.domain.model.CasoEstado;
 import com.prisaly.m3.domain.model.Escenario;
 import com.prisaly.m3.domain.model.Pregunta;
 import com.prisaly.m3.domain.model.Rubrica;
+import com.prisaly.m3.domain.model.RubricaPregunta;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Pure validation rules that a case must pass before publication.
@@ -17,6 +21,7 @@ public final class CasoValidation {
     public static final String CODE_INVALID_QUESTION = "INVALID_QUESTION";
     public static final String CODE_INCONSISTENT_OPTIONS = "INCONSISTENT_OPTIONS";
     public static final String CODE_INCOMPLETE_RUBRIC = "INCOMPLETE_RUBRIC";
+    public static final String CODE_QUESTION_WEIGHTS_INCOMPLETE = "QUESTION_WEIGHTS_INCOMPLETE";
 
     private CasoValidation() {
     }
@@ -42,6 +47,36 @@ public final class CasoValidation {
             }
         }
         assertRubricComplete(caso.rubrica());
+        assertQuestionWeightsComplete(caso);
+    }
+
+    /**
+     * DC-CIERRE-EVALUACION-FINAL-01: M6 ({@code EstrategiaPonderadaS1}) grades every question of the case with its
+     * {@code RubricaPregunta.valorPregunta} and rejects the attempt with {@code PESOS_INCOMPLETOS} when one is missing.
+     * Publication therefore requires that every question has an association whose value is greater than zero (the
+     * positive NUMERIC(8,2) rule is already enforced by {@link RubricaPregunta}). M3 only checks presence; the grading
+     * formula stays in M6.
+     */
+    public static void assertQuestionWeightsComplete(Caso caso) {
+        Rubrica rubrica = caso.rubrica();
+        // Every persisted rubric has an explicit structure (CasoPersistenceMapper). A legacy/transient rubric has no SQL
+        // associations by definition and cannot be persisted, so the rule applies to the structural representation.
+        if (rubrica == null || !rubrica.hasExplicitStructure()) {
+            return;
+        }
+        Set<String> weighted = rubrica.preguntas().stream()
+                .filter(p -> p.valorPregunta() != null && p.valorPregunta().signum() > 0)
+                .map(p -> p.idPregunta().toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        for (Escenario escenario : caso.escenarios()) {
+            for (Pregunta pregunta : escenario.preguntas()) {
+                if (!weighted.contains(pregunta.id().toLowerCase(Locale.ROOT))) {
+                    throw new CasoDomainException(
+                            CODE_QUESTION_WEIGHTS_INCOMPLETE,
+                            "Question " + pregunta.id() + " has no rubric value; the case could not be graded");
+                }
+            }
+        }
     }
 
     /** Structural safeguard until operations on archived cases are approved. */

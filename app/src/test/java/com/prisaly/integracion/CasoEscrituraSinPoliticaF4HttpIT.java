@@ -79,7 +79,8 @@ class CasoEscrituraSinPoliticaF4HttpIT {
         post(token, caso + "/preguntas/" + pregunta + "/opciones", etag,
                 "{\"idOpcion\":\"" + UUID.randomUUID() + "\",\"texto\":\"C\",\"esCorrecta\":true,\"explicacion\":\"E\",\"orden\":1}");
         var rubrica = send(token, "PUT", "/v1/casos/" + caso + "/rubrica", etag(token, caso),
-                "{\"nombre\":\"R\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}]}");
+                "{\"nombre\":\"R\",\"criterios\":[{\"id\":\"c\",\"descripcion\":\"D\",\"puntaje\":1}],"
+                        + "\"preguntas\":[{\"idPregunta\":\"" + pregunta + "\",\"valorPregunta\":5,\"criterio\":\"c\"}]}");
         assertEquals(200, rubrica.statusCode(), rubrica.body());
 
         var publicado = send(token, "POST", "/v1/casos/" + caso + "/publicar", etag(token, caso), null);

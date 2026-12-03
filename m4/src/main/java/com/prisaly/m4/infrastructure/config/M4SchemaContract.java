@@ -66,13 +66,19 @@ public final class M4SchemaContract {
      * out-of-order. DC-116 (V024) is NOT part of it (DA-11). Selecting it is NOT acceptance of those schemas.
      */
     public static final String V013_INTEGRAL_DC92_SIM = "bd0052-v013-integral-dc92-sim";
+    /**
+     * DC-CIERRE-EVALUACION-FINAL-02: the DC-92 + simulator integral candidate plus V027 ({@code db/f303r-propuesta}),
+     * the audited and single-use F303 exception that only inserts missing rubric values of an affected case.
+     */
+    public static final String V013_INTEGRAL_DC92_SIM_F303R = "bd0052-v013-integral-dc92-sim-f303r";
+    private static final Set<String> TABLAS_F303R = Set.of("RecuperacionValoresRubrica");
     /** Contract of the canonical migration set shipped with the application. */
     public static final String VIGENTE = V013;
     public static final String TABLA_INICIALIZACION = "InicializacionAdministrador";
     private static final Set<String> TABLAS_DD02 = Set.of("ActivacionCuentaEstudiante", "SesionEstudiante");
     private static final Set<String> CONOCIDOS = Set.of(HISTORICO, DD02, V013, V013_DD02, V013_DD02B,
             V013_SIM_A, V013_DD02B_SIM_A, V013_SIM_AB, V013_DD02B_SIM_AB, V013_D05, V013_INTEGRAL, V013_INTEGRAL_DC92,
-            V013_INTEGRAL_DC92_SIM);
+            V013_INTEGRAL_DC92_SIM, V013_INTEGRAL_DC92_SIM_F303R);
     public static final Set<String> TABLAS_HISTORICAS = Set.of(
             "Rol", "Permiso", "Usuario", "UsuarioPermiso", "Estudiante", "Caso", "Escenario",
             "Pregunta", "OpcionRespuesta", "Sesion", "Convocatoria", "Participacion", "Intento",
@@ -87,17 +93,22 @@ public final class M4SchemaContract {
                 || V013_SIM_A.equals(contrato) || V013_DD02B_SIM_A.equals(contrato)
                 || V013_SIM_AB.equals(contrato) || V013_DD02B_SIM_AB.equals(contrato) || V013_D05.equals(contrato)
                 || V013_INTEGRAL.equals(contrato) || V013_INTEGRAL_DC92.equals(contrato)
-                || V013_INTEGRAL_DC92_SIM.equals(contrato)) {
+                || V013_INTEGRAL_DC92_SIM.equals(contrato) || V013_INTEGRAL_DC92_SIM_F303R.equals(contrato)) {
             esperadas.add(TABLA_INICIALIZACION);
         }
         if (V013_D05.equals(contrato)) esperadas.addAll(TABLAS_D05);
-        if (V013_INTEGRAL.equals(contrato) || V013_INTEGRAL_DC92.equals(contrato) || V013_INTEGRAL_DC92_SIM.equals(contrato)) {
+        if (V013_INTEGRAL.equals(contrato) || V013_INTEGRAL_DC92.equals(contrato) || V013_INTEGRAL_DC92_SIM.equals(contrato)
+                || V013_INTEGRAL_DC92_SIM_F303R.equals(contrato)) {
             esperadas.addAll(TABLAS_DD02B);
             esperadas.addAll(TABLAS_N2);
             esperadas.addAll(TABLAS_D05);
         }
-        if (V013_INTEGRAL_DC92.equals(contrato) || V013_INTEGRAL_DC92_SIM.equals(contrato)) esperadas.addAll(TABLAS_DC92);
-        if (V013_INTEGRAL_DC92_SIM.equals(contrato)) { esperadas.addAll(TABLAS_SIM_A); esperadas.addAll(TABLAS_SIM_B); }
+        if (V013_INTEGRAL_DC92.equals(contrato) || V013_INTEGRAL_DC92_SIM.equals(contrato)
+                || V013_INTEGRAL_DC92_SIM_F303R.equals(contrato)) esperadas.addAll(TABLAS_DC92);
+        if (V013_INTEGRAL_DC92_SIM.equals(contrato) || V013_INTEGRAL_DC92_SIM_F303R.equals(contrato)) {
+            esperadas.addAll(TABLAS_SIM_A); esperadas.addAll(TABLAS_SIM_B);
+        }
+        if (V013_INTEGRAL_DC92_SIM_F303R.equals(contrato)) esperadas.addAll(TABLAS_F303R);
         if (V013_DD02B.equals(contrato) || V013_DD02B_SIM_A.equals(contrato) || V013_DD02B_SIM_AB.equals(contrato)) {
             esperadas.addAll(TABLAS_DD02B);
         }

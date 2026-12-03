@@ -38,7 +38,8 @@ public class EsquemaAccesoEstudianteConfig {
      */
     static final java.util.Set<String> PERMITIDOS = java.util.Set.of(M4SchemaContract.V013_DD02B,
             M4SchemaContract.V013_DD02B_SIM_A, M4SchemaContract.V013_DD02B_SIM_AB, M4SchemaContract.V013_INTEGRAL,
-            M4SchemaContract.V013_INTEGRAL_DC92, M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+            M4SchemaContract.V013_INTEGRAL_DC92, M4SchemaContract.V013_INTEGRAL_DC92_SIM,
+            M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R);
 
     static void verificar(String contrato) {
         if (!PERMITIDOS.contains(contrato)) {
