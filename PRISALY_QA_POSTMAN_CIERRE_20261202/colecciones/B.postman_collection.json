@@ -1,0 +1,956 @@
+{
+  "info": {
+    "name": "PRISALY · QA funcionalidades deshabilitadas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "perfilEsperado",
+      "value": "B"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const perfil=pm.collectionVariables.get(\"perfilEsperado\"); const base=perfil===\"A\"?\"http://127.0.0.1:18082/api\":\"http://127.0.0.1:18083/api\"; if(pm.environment.get(\"perfilQA\")!==perfil || pm.environment.get(\"baseUrl\")!==base) { pm.execution.setNextRequest(null); throw Error(\"La colección exige el ambiente y el puerto QA correspondientes\"); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 · Verificar ambiente",
+      "item": [
+        {
+          "name": "Verificar API y ambiente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Servicio PRISALY\", () => { pm.expect(pm.response.json().service).to.eql(\"prisaly-backend\"); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 · Preparar identidades",
+      "item": [
+        {
+          "name": "01 · Autenticar administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));",
+                  "const faltantesQA=[\"baseUrl\",\"adminEmail\",\"adminPassword\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "const t = pm.response.json().accessToken; pm.test(\"token recibido\", () => pm.expect(t).to.be.a(\"string\").and.not.empty);",
+                  "if (t) pm.collectionVariables.set(\"tokenAdmin\", t);",
+                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.collectionVariables.set(\"idAdmin\", pm.response.json().userId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/autenticar",
+            "description": "Respuesta esperada HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "08 · Crear estudiante y guardar destinatario",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/personal/estudiantes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreAlta}}\",\n  \"correo\": \"{{correoAlta}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respuesta esperada HTTP 201."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responsable = pm.environment.get(\"altaEstudiantePor\");",
+                  "if (![\"administrador\", \"docente\"].includes(responsable)) throw new Error(\"altaEstudiantePor debe ser administrador o docente\");",
+                  "if (responsable !== \"administrador\") pm.execution.skipRequest();",
+                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));",
+                  "const faltantesQA=[\"baseUrl\",\"tokenAdmin\",\"nombreAlta\",\"correoAlta\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const e = pm.response.json();",
+                  "  pm.test(\"Cuenta activa con correo e identificador de estudiante\", () => {",
+                  "    pm.expect(e.estado).to.eql(\"Activo\");",
+                  "    pm.expect(e.idEstudiante).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(e.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                  "    pm.environment.set(\"correoEstudiante\", e.correo);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 · Solicitar código por correo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/acceso-estudiante/solicitar",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoEstudiante}}\"\n}"
+            },
+            "description": "Respuesta esperada HTTP 202."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Solicitud identificada\", () => {",
+                  "  const id = pm.response.json().challengeId;",
+                  "  pm.expect(id).to.be.a(\"string\").and.not.empty;",
+                  "  pm.collectionVariables.set(\"challengeId\", id);",
+                  "  pm.environment.set(\"codigo\", \"\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"codigo\");",
+                  "const p=pm.environment.get(\"puertoBuzon\"); if ([\"18182\",\"18183\"].includes(p)) { const lista=(await pm.sendRequest(\"http://127.0.0.1:\"+p+\"/api/v1/messages\")).json().messages; pm.collectionVariables.set(\"mensajesPrevios\",JSON.stringify(lista.map(m=>m.ID))); }",
+                  "const faltantesQA=[\"baseUrl\",\"origen\",\"correoEstudiante\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · M7 · Validar el código recibido por correo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/acceso-estudiante/validar",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"codigo\": \"{{codigo}}\"\n}"
+            },
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sesión de estudiante emitida\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/prisaly_estudiante=[^;]+;/));",
+                  "if (pm.response.code === 204) pm.environment.set(\"codigo\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const puerto=pm.environment.get(\"puertoBuzon\");",
+                  "if (puerto) {",
+                  "  const api=pm.environment.get(\"baseUrl\");",
+                  "  if (!({\"http://127.0.0.1:18082/api\":\"18182\",\"http://127.0.0.1:18083/api\":\"18183\"}[api]===String(puerto))) throw Error(\"Buzón reservado al QA local\");",
+                  "  const correo=pm.environment.get(\"correoEstudiante\");",
+                  "  if (!correo.endsWith(\"@prisaly.test\")) throw Error(\"Se requiere destinatario sintético\");",
+                  "  const buzon=\"http://127.0.0.1:\"+puerto+\"/api/v1/\";",
+                  "  for(let n=0;n<30;n++){",
+                  "    const lista=(await pm.sendRequest(buzon+\"messages\")).json().messages;",
+                  "    const nuevo=lista.find(m=>m.To.some(t=>t.Address===correo) && !JSON.parse(pm.collectionVariables.get(\"mensajesPrevios\")||\"[]\").includes(m.ID) && /c[oó]digo/i.test(m.Subject));",
+                  "    if(nuevo){const mensaje=(await pm.sendRequest(buzon+\"message/\"+nuevo.ID)).json(); const match=mensaje.Text.match(/\\b\\d{8}\\b/); if(match){pm.environment.set(\"codigo\",match[0]);break;}}",
+                  "    await new Promise(resolve=>setTimeout(resolve,400));",
+                  "  }",
+                  "}",
+                  "const faltantesQA=[\"baseUrl\",\"origen\",\"challengeId\",\"codigo\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 · DH-01 a DH-13",
+      "item": [
+        {
+          "name": "DH-01 | Listado de casos deshabilitado (GET /v1/casos)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/casos",
+            "description": "GET /v1/casos no se publica: CasoListadoController condicionado a prisaly.m3.listado.enabled=false; solo queda POST /v1/casos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405\", function () { pm.response.to.have.status(405); });",
+                  "pm.test(\"El recurso admite POST\", () => { pm.expect(pm.response.headers.get(\"Allow\")).to.include(\"POST\"); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-02 | Inicio de intento deshabilitado",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/intentos",
+            "description": "prisaly.m5.inicio-finalizacion.publicacion.enabled=false (IntentosM5Controlador condicionado)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-03 | Finalizar intento deshabilitado",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/finalizar",
+            "description": "Mismo flag de publicación de M5; sin publicar → 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-04 | Consultar intento sin sesión de estudiante",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "GET /v1/estudiantes/intentos/{id} está registrado (DC-DD02-01) pero exige sesión de estudiante; sin token → 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Código UNAUTHENTICATED\", () => { pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-05 | Guardar respuesta sin sesión de estudiante",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/respuestas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "PUT de respuesta registrado pero exige sesión de estudiante.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idOpcionSeleccionada\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n  \"revisionEsperada\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Código UNAUTHENTICATED\", () => { pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-06 | Contenido del intento sin sesión de estudiante",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/contenido",
+            "description": "ContenidoIntentoEstudianteControlador registrado; exige sesión de estudiante."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Código UNAUTHENTICATED\", () => { pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-07 | Fases del intento deshabilitadas (fases.http)",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/fase",
+            "description": "prisaly.m5.exploracion.fases.http.enabled=false → FasesIntentoEstudianteControlador no registrado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-08 | Evaluar intento deshabilitado (evaluacion)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "prisaly.m6.evaluacion.enabled=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-09 | Consultar calificación docente deshabilitada",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "prisaly.m6.evaluacion.enabled=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-10 | Liberar calificación deshabilitada (liberacion)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/liberacion",
+            "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-11 | Calificación del estudiante deshabilitada",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/calificacion",
+            "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-12 | Retroalimentación docente deshabilitada",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/docente/participaciones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/retroalimentacion",
+            "description": "prisaly.m6.retroalimentacion.enabled=false (DD-12).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenido\": \"Retroalimentación de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-13 | Reporte de participación deshabilitado (reportes)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/docente/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reporte-participacion",
+            "description": "prisaly.m7.reportes.participacion.enabled=false (ReporteParticipacionController condicionado)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });",
+                  "pm.test(\"404 de enrutamiento sobre la ruta solicitada\", () => { const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql(\"Not Found\"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,\"\")); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 · Cerrar sesiones",
+      "item": [
+        {
+          "name": "04 · Cerrar mi sesión",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/acceso-estudiante/cerrar-sesion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Cookie retirada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"Max-Age=0\"));",
+                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"challengeId\");"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"baseUrl\",\"origen\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 · Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/cerrar-sesion",
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

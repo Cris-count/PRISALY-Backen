@@ -24,19 +24,14 @@ function deshabilitado(id, nombre, method, path, status, detalle, body) {
     request.body = { mode: "raw", raw: body, options: { raw: { language: "json" } } };
     request.header.push({ key: "Content-Type", value: "application/json", type: "text" });
   }
-  const porQue = status === 405
-    ? "solo existe POST /v1/casos (CasoListadoController desregistrado por flag)"
-    : status === 401
-      ? "ruta registrada pero exige sesión de estudiante (sin token → 401)"
-      : "flag OFF → no hay bean ni ruta (404)";
   return {
     name: `${id} | ${nombre}`,
+    protocolProfileBehavior: { disableCookies: status === 401 || !path.startsWith("/v1/estudiantes/") },
     request,
     event: [{
       listen: "test",
       script: { type: "text/javascript", exec: [
         `pm.test("HTTP ${status}", function () { pm.response.to.have.status(${status}); });`,
-        `pm.test("motivo: ${porQue}", function () { pm.expect(true).to.be.true; });`,
       ] },
     }],
   };
@@ -79,7 +74,7 @@ const deshabilitados = [
       deshabilitado("DH-11", "Calificación del estudiante deshabilitada", "GET", `/v1/estudiantes/intentos/${U}/calificacion`, 404,
         "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."),
       deshabilitado("DH-12", "Retroalimentación docente deshabilitada", "POST", `/v1/docente/participaciones/${U}/retroalimentacion`, 404,
-        "prisaly.m6.retroalimentacion.enabled=false (DD-12).", `{\n  "texto": "Retroalimentación de prueba"\n}`),
+        "prisaly.m6.retroalimentacion.enabled=false (DD-12).", `{\n  "contenido": "Retroalimentación de prueba"\n}`),
     ],
   },
   {
@@ -156,13 +151,23 @@ const deshab = {
     description:
       "Pasos que hoy no tienen ruta activa porque su flag está en false (candidatos no aprobados). Asertan el código real del estado apagado " +
       "(404 sin bean, 401 en rutas registradas que exigen sesión de estudiante, 405 en GET /v1/casos porque solo existe POST). " +
-      "No cambiar los flags para que pasen. Contraseñas/tokens no aplican a estos pasos (solo baseUrl).",
+      "Las rutas protegidas requieren sesión. Usa la colección integrada para preparar las identidades. En esta colección independiente define tokenAdmin en el entorno y conserva la cookie estudiantil.",
     schema,
   },
   variable: [{ key: "baseUrl", value: "" }],
   item: deshabilitados,
 };
 
+for (const peticion of hojas(deshabilitados)) {
+  if (peticion.request.url.includes("/v1/estudiantes/")) {
+    peticion.request.header.push({key:"Origin", value:"{{origen}}"});
+  } else {
+    peticion.request.header.push({key:"Authorization", value:"Bearer {{tokenAdmin}}"});
+  }
+  if (peticion.event[0].script.exec[0].includes("HTTP 404")) {
+    peticion.event[0].script.exec.push('pm.test("Sin error de dominio de un controlador activo", () => { pm.expect(pm.response.text()).not.to.match(/"(?:code|codigo)"\\s*:/); });');
+  }
+}
 writeFileSync(OUT_DESHAB, JSON.stringify(deshab, null, 2) + "\n", "utf8");
 function variable(key, value, type = "default") {
   return { key, value, type, enabled: true };
@@ -299,12 +304,63 @@ function altaConRol(rol, token) {
 }
 
 item[0].item.push(altaConRol("docente", "accessToken"));
+const reglas = paso(m4, "PM4-15");
+sesiones[3].name = "M7 · Convocar al estudiante y encolar su notificación";
+estudiante[1].name = "M7 · Validar el código recibido por correo";
+function pruebasDe(peticion) {
+  return peticion.event.find(e => e.listen === "test").script.exec;
+}
+pruebasDe(casos.find(p => p.name === "Consultar rúbrica")).push(
+  'if (pm.response.code === 200) pm.collectionVariables.set("idRubrica", pm.response.json().idRubrica);'
+);
+pruebasDe(estudiante[2]).push(
+  'pm.test("M7 · La convocatoria corresponde a mi sesión", () => {',
+  '  const convocatoria = pm.response.json().find(c => c.idConvocatoria === pm.collectionVariables.get("convocatoriaId"));',
+  '  pm.expect(convocatoria).to.be.an("object");',
+  '  pm.expect(convocatoria.idSesion).to.eql(pm.collectionVariables.get("sesionId"));',
+  '});'
+);
+const intento = "/v1/estudiantes/intentos/{{idIntento}}";
+const evaluacion = "/v1/evaluacion/intentos/{{idIntento}}";
+const participacion = [
+  pasoEstudiante("Iniciar un intento nuevo", "POST", "/v1/estudiantes/sesiones/{{sesionId}}/intentos", 201, [
+    'pm.test("Intento creado", () => { const b = pm.response.json(); pm.expect(b.reanudado).to.be.false; pm.expect(b.intento.idIntento).to.be.a("string").and.not.empty; pm.collectionVariables.set("idIntento", b.intento.idIntento); });'
+  ]),
+  pasoEstudiante("Guardar la primera respuesta", "PUT", intento + "/respuestas/{{idPregunta}}", 200, [
+    'pm.test("Opción y revisión guardadas", () => { const b = pm.response.json(); pm.expect(b.idOpcionSeleccionada).to.eql(pm.variables.get("idOpcionCorrecta")); pm.expect(b.revision).to.eql(1); });'
+  ], { idOpcionSeleccionada: "{{idOpcionCorrecta}}", revisionEsperada: 0 }),
+  pasoEstudiante("Finalizar el intento", "POST", intento + "/finalizar", 200, [
+    'pm.test("Intento finalizado", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get("idIntento")); pm.expect(b.estado).to.eql("Finalizado"); });'
+  ])
+];
+const comprobarNota = 'pm.test("Calificación del intento en escala 0-5", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get("idIntento")); pm.expect(b.valor).to.be.a("number").within(0, 5); });';
+const notas = [
+  pasoEstudiante("Evaluar con la rúbrica del caso", "POST", evaluacion, 201, [comprobarNota], {idRubrica:"{{idRubrica}}"}),
+  pasoEstudiante("Consultar la calificación docente", "GET", evaluacion, 200, [comprobarNota]),
+  pasoEstudiante("Liberar la calificación por primera vez", "POST", evaluacion + "/liberacion", 201, [
+    comprobarNota, 'pm.test("Nota liberada", () => pm.expect(pm.response.json().liberada).to.be.true);'
+  ]),
+  pasoEstudiante("Consultar mi calificación publicada", "GET", intento + "/calificacion", 200, [comprobarNota])
+];
+for (const peticion of notas.slice(0, 3)) {
+  peticion.request.header.push({key:"Authorization", value:"Bearer {{tokenDocente}}"});
+  peticion.protocolProfileBehavior = {disableCookies:true};
+}
+const negativos = [paso(integrante, "02-02"), paso(integrante, "02-05")];
+const apagadas = hojas(deshabilitados).filter(p => !pruebasDe(p)[0].includes("HTTP 401"));
+const esEstudiantil = p => p.request.url.includes("/v1/estudiantes/");
 const coleccion = {
   info: {name: "PRISALY · Práctica integrada", schema},
   item: [
     {name: "Administrador", item: numerar([...pasosAdmin, altaConRol("administrador", "tokenAdmin"), cierreAdmin])},
     {name: "Docente", item: numerar(item)},
     {name: "Estudiante", item: numerar(estudiante)},
+    {name: "Autenticación negativa", item: negativos},
+    {name: "Autorización y reglas de negocio", item: [paso(admin, "M1A-01-04"), reglas], auth:clone(m4.auth)},
+    {name: "Flags · Con sesión administrativa", item: [clone(pasosAdmin[0]), ...apagadas.filter(p => !esEstudiantil(p)), clone(cierreAdmin)]},
+    {name: "Flags · Con sesión estudiantil", item: apagadas.filter(esEstudiantil)},
+    {name: "M5 · Participación e intentos (publicación habilitada)", item: participacion},
+    {name: "M6 · Evaluación y calificaciones (publicación habilitada)", item: notas},
   ]
 };
 const ambiente = {

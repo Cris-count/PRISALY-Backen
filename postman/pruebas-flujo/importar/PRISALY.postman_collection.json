@@ -1291,7 +1291,8 @@
                       "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
-                      "pm.test(\"criterio y asociación\", () => { const b = pm.response.json(); pm.expect(b.criterios).to.have.length(1); pm.expect(b.preguntas).to.have.length(1); });"
+                      "pm.test(\"criterio y asociación\", () => { const b = pm.response.json(); pm.expect(b.criterios).to.have.length(1); pm.expect(b.preguntas).to.have.length(1); });",
+                      "if (pm.response.code === 200) pm.collectionVariables.set(\"idRubrica\", pm.response.json().idRubrica);"
                     ]
                   }
                 }
@@ -1591,7 +1592,7 @@
               ]
             },
             {
-              "name": "19 · Crear convocatoria",
+              "name": "19 · M7 · Convocar al estudiante y encolar su notificación",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1895,7 +1896,7 @@
           ]
         },
         {
-          "name": "02 · Validar el código recibido",
+          "name": "02 · M7 · Validar el código recibido por correo",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/v1/acceso-estudiante/validar",
@@ -1949,7 +1950,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Lista de convocatorias\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                  "pm.test(\"Lista de convocatorias\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"M7 · La convocatoria corresponde a mi sesión\", () => {",
+                  "  const convocatoria = pm.response.json().find(c => c.idConvocatoria === pm.collectionVariables.get(\"convocatoriaId\"));",
+                  "  pm.expect(convocatoria).to.be.an(\"object\");",
+                  "  pm.expect(convocatoria.idSesion).to.eql(pm.collectionVariables.get(\"sesionId\"));",
+                  "});"
                 ]
               }
             }
@@ -1977,6 +1983,885 @@
                   "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
                   "pm.test(\"Cookie retirada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"Max-Age=0\"));",
                   "if (pm.response.code === 204) pm.collectionVariables.unset(\"challengeId\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Autenticación negativa",
+      "item": [
+        {
+          "name": "Rechazar consulta sin token",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/v1/personal/me",
+            "description": "Sin Authorization. No altera accessToken."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\"];",
+                  "for (const key of []) pm.collectionVariables.unset(key);",
+                  "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
+                  "const shadowed = required.filter(key => generated.includes(key) &&",
+                  "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                  "if (shadowed.length) {",
+                  "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "if (missing.length) {",
+                  "    console.warn(\"PRISALY: faltan variables para esta solicitud: \" + missing.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"JSON\", function () { pm.response.to.be.json; });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"code UNAUTHENTICATED\", function () { pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar token inválido",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token-invalido-no-emitido",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/me",
+            "description": "Bearer inexistente. No altera accessToken."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"baseUrl\"];",
+                  "for (const key of []) pm.collectionVariables.unset(key);",
+                  "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
+                  "const shadowed = required.filter(key => generated.includes(key) &&",
+                  "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                  "if (shadowed.length) {",
+                  "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "if (missing.length) {",
+                  "    console.warn(\"PRISALY: faltan variables para esta solicitud: \" + missing.join(\", \"));",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"JSON\", function () { pm.response.to.be.json; });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"code UNAUTHENTICATED\", function () { pm.expect(body.code).to.eql(\"UNAUTHENTICATED\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Autorización y reglas de negocio",
+      "item": [
+        {
+          "name": "Rechazar consulta de un docente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const requeridas = [\"tokenDocente\",\"baseUrl\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"código ADMIN_REQUIRED\", () => pm.expect(pm.response.json().code).to.eql(\"ADMIN_REQUIRED\"));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/admin/permisos",
+            "description": "Esperado: HTTP 403 ADMIN_REQUIRED."
+          }
+        },
+        {
+          "name": "Convocatoria duplicada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/m4/sesiones/{{sesionId}}/convocatorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "m4",
+                "sesiones",
+                "{{sesionId}}",
+                "convocatorias"
+              ]
+            },
+            "description": "PM4-15. Ejecutar inmediatamente después de PM4-05, antes de iniciar la sesión. Ejecución y resultado observados: pendientes de Postman.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": \"{{estudianteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Código duplicado\", function () { pm.expect(body.code).to.eql(\"M4-CONVOCATORIA-DUPLICADA\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenDocente}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Flags · Con sesión administrativa",
+      "item": [
+        {
+          "name": "01 · Autenticar administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
+                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 400) {",
+                  "  pm.test(\"error con contrato code/message\", () => { const b = pm.response.json();",
+                  "    pm.expect(b.code).to.be.a(\"string\"); pm.expect(b.message).to.be.a(\"string\"); });",
+                  "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
+                  "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
+                  "}",
+                  "const t = pm.response.json().accessToken; pm.test(\"token recibido\", () => pm.expect(t).to.be.a(\"string\").and.not.empty);",
+                  "if (t) pm.collectionVariables.set(\"tokenAdmin\", t);",
+                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.collectionVariables.set(\"idAdmin\", pm.response.json().userId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/autenticar",
+            "description": "Respuesta esperada HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DH-01 | Listado de casos deshabilitado (GET /v1/casos)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/casos",
+            "description": "GET /v1/casos no se publica: CasoListadoController condicionado a prisaly.m3.listado.enabled=false; solo queda POST /v1/casos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405\", function () { pm.response.to.have.status(405); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-08 | Evaluar intento deshabilitado (evaluacion)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "prisaly.m6.evaluacion.enabled=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-09 | Consultar calificación docente deshabilitada",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "description": "prisaly.m6.evaluacion.enabled=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-10 | Liberar calificación deshabilitada (liberacion)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/liberacion",
+            "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-12 | Retroalimentación docente deshabilitada",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/docente/participaciones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/retroalimentacion",
+            "description": "prisaly.m6.retroalimentacion.enabled=false (DD-12).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenido\": \"Retroalimentación de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-13 | Reporte de participación deshabilitado (reportes)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/docente/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reporte-participacion",
+            "description": "prisaly.m7.reportes.participacion.enabled=false (ReporteParticipacionController condicionado)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 · Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/personal/cerrar-sesion",
+            "description": "Respuesta esperada HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flags · Con sesión estudiantil",
+      "item": [
+        {
+          "name": "DH-02 | Inicio de intento deshabilitado",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/intentos",
+            "description": "prisaly.m5.inicio-finalizacion.publicacion.enabled=false (IntentosM5Controlador condicionado)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-03 | Finalizar intento deshabilitado",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/finalizar",
+            "description": "Mismo flag de publicación de M5; sin publicar → 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-07 | Fases del intento deshabilitadas (fases.http)",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/fase",
+            "description": "prisaly.m5.exploracion.fases.http.enabled=false → FasesIntentoEstudianteControlador no registrado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DH-11 | Calificación del estudiante deshabilitada",
+          "protocolProfileBehavior": {
+            "disableCookies": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/calificacion",
+            "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Sin error de dominio de un controlador activo\", () => { pm.expect(pm.response.text()).not.to.match(/\"(?:code|codigo)\"\\s*:/); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "M5 · Participación e intentos (publicación habilitada)",
+      "item": [
+        {
+          "name": "Iniciar un intento nuevo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/estudiantes/sesiones/{{sesionId}}/intentos",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Intento creado\", () => { const b = pm.response.json(); pm.expect(b.reanudado).to.be.false; pm.expect(b.intento.idIntento).to.be.a(\"string\").and.not.empty; pm.collectionVariables.set(\"idIntento\", b.intento.idIntento); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guardar la primera respuesta",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/respuestas/{{idPregunta}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idOpcionSeleccionada\": \"{{idOpcionCorrecta}}\",\n  \"revisionEsperada\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Opción y revisión guardadas\", () => { const b = pm.response.json(); pm.expect(b.idOpcionSeleccionada).to.eql(pm.variables.get(\"idOpcionCorrecta\")); pm.expect(b.revision).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Finalizar el intento",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/finalizar",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Intento finalizado\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.estado).to.eql(\"Finalizado\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "M6 · Evaluación y calificaciones (publicación habilitada)",
+      "item": [
+        {
+          "name": "Evaluar con la rúbrica del caso",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRubrica\": \"{{idRubrica}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Consultar la calificación docente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Liberar la calificación por primera vez",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}/liberacion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });",
+                  "pm.test(\"Nota liberada\", () => pm.expect(pm.response.json().liberada).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Consultar mi calificación publicada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/calificacion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });"
                 ]
               }
             }
