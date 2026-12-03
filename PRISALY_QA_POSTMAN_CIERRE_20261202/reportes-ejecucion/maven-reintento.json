@@ -1,0 +1,11 @@
+[
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoContenidoConsultaHttpIT",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+]

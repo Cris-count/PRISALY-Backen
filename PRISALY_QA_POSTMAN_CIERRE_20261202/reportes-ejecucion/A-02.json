@@ -1,0 +1,49 @@
+{
+  "perfil": "A",
+  "codigoSalida": 1,
+  "pasos": [
+    {
+      "caso": "Verificar API y ambiente",
+      "http": 200,
+      "ms": 54,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Servicio PRISALY",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "01 · Autenticar administrador",
+      "http": 500,
+      "ms": 30113,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "error con contrato code/message",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "sin detalles internos ni secretos",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "token recibido",
+          "estado": "fallida"
+        },
+        {
+          "nombre": "rol ADMINISTRADOR",
+          "estado": "fallida"
+        }
+      ]
+    }
+  ],
+  "incidencias": []
+}

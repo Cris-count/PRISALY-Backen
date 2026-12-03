@@ -66,7 +66,7 @@ const consultas = { name: "01-consulta-roles-permisos", item: [
   request("M1A-01-01", "Consultar roles", "GET", "/v1/admin/roles", { auth: "tokenAdmin", status: 200,
     test: 'pm.test("incluye ADMINISTRADOR", () => pm.expect(pm.response.json().items.map(r => r.nombre)).to.include("ADMINISTRADOR"));' }),
   request("M1A-01-02", "Consultar permisos (catálogo DM1-03)", "GET", "/v1/admin/permisos", { auth: "tokenAdmin", status: 200,
-    test: `const items = pm.response.json().items; const id = c => (items.find(p => p.codigo === c) || {}).idPermiso;
+    test: `const items = pm.response.json().items; const id = c => { const p=items.find(p => p.codigo === c); if(!p || !Number.isInteger(p.idPermiso)) throw new Error("Falta permiso numerico "+c); return p.idPermiso; };
 pm.test("CREAR_CASO y GESTIONAR_SESION aprovisionados", () => { pm.expect(id("CREAR_CASO")).to.be.a("number"); pm.expect(id("GESTIONAR_SESION")).to.be.a("number"); });
 pm.collectionVariables.set("idCrearCaso", id("CREAR_CASO")); pm.collectionVariables.set("idGestionarSesion", id("GESTIONAR_SESION"));
 pm.collectionVariables.set("idPublicarCaso", id("PUBLICAR_CASO")); pm.collectionVariables.set("idConsultarCaso", id("CONSULTAR_CASO"));` }),
