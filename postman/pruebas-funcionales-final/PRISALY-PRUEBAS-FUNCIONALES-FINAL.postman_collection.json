@@ -3524,7 +3524,7 @@
               "mode": "raw",
               "raw": "{\n  \"correo\": \"{{correoEstudiante}}\"\n}"
             },
-            "description": "**Objetivo:** Pedir el código de acceso de 8 caracteres; llega por correo a correoAlta (vale 5 minutos, un solo uso).\n\n**Módulo:** M1 · **Requisito funcional:** RF-01 · **Tipo:** Positiva\n\n**Precondiciones:** Token de administrador vigente (carpeta 00).\n\n**Variables requeridas:** `baseUrl`, `origen`, `correoEstudiante`\n\n**Variables que guarda:** `challengeId`, `codigo`, `mensajesPrevios`\n\n**HTTP esperado:** 202\n\n**Aserciones:** «HTTP 202»; «Solicitud identificada»\n\n**Siguiente:** «04.02 · 02 · M7 · Validar el código recibido por correo»"
+            "description": "**Objetivo:** Pedir el código de acceso de 8 caracteres; llega por correo a correoAlta (vale 5 minutos, un solo uso).\n\n**Módulo:** M1 · **Requisito funcional:** RF-01 · **Tipo:** Positiva\n\n**Precondiciones:** Token de administrador vigente (carpeta 00).\n\n**Variables requeridas:** `baseUrl`, `origen`, `correoEstudiante`\n\n**Variables que guarda:** `challengeId`, `codigo`, `ultimaSolicitudCodigo`, `mensajesPrevios`\n\n**HTTP esperado:** 202\n\n**Aserciones:** «HTTP 202»; «Solicitud identificada»\n\n**Siguiente:** «04.02 · 02 · M7 · Validar el código recibido por correo»"
           },
           "event": [
             {
@@ -3532,6 +3532,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const ultima = Number(pm.environment.get(\"ultimaSolicitudCodigo\") || 0); const falta = 61000 - (Date.now() - ultima);",
+                  "if (ultima && falta > 0) { console.log(\"D-B2.1: esperando \" + Math.ceil(falta / 1000) + \" s (mínimo 60 s entre códigos del mismo correo)\"); await new Promise((r) => setTimeout(r, falta)); }",
                   "pm.environment.unset(\"challengeId\"); pm.environment.set(\"codigo\",\"\");",
                   "pm.environment.unset(\"codigo\");",
                   "const p=pm.environment.get(\"puertoBuzon\"); if ([\"18182\",\"55825\"].includes(p)) { const lista=(await pm.sendRequest(\"http://127.0.0.1:\"+p+\"/api/v1/messages\")).json().messages; pm.environment.set(\"mensajesPrevios\",JSON.stringify(lista.map(m=>m.ID))); }",
@@ -3544,6 +3546,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "if (pm.response.code === 429) console.warn(\"429 AUTH_RATE_LIMITED: espera \" + pm.response.headers.get(\"Retry-After\") + \" s y vuelve a enviar (máximo 5 códigos por correo cada 15 min).\");",
                   "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
                   "pm.test(\"Solicitud identificada\", () => {",
                   "  const id = pm.response.json().challengeId;",
@@ -3551,7 +3554,8 @@
                   "  pm.environment.set(\"challengeId\", id);",
                   "  pm.environment.set(\"codigo\", \"\");",
                   "});",
-                  "if(pm.response.code>=400 && true) pm.execution.setNextRequest(null);"
+                  "if(pm.response.code>=400 && true) pm.execution.setNextRequest(null);",
+                  "if (pm.response.code === 202) pm.environment.set(\"ultimaSolicitudCodigo\", String(Date.now()));"
                 ]
               }
             }
@@ -4527,9 +4531,9 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{}"
+              "raw": "{\n  \"idRubrica\": \"{{idRubrica}}\"\n}"
             },
-            "description": "**Objetivo:** M6 · Evaluar de nuevo el mismo intento.\n\n**Módulo:** M6 · **Requisito funcional:** RF-12 · **Tipo:** Negativa (el rechazo es el resultado correcto)\n\n**Precondiciones:** Intento finalizado (04) y docente autenticado.\n\n**Variables requeridas:** `baseUrl`, `idIntento`, `origen`, `tokenDocente`\n\n**Variables que guarda:** —\n\n**HTTP esperado:** 409\n\n**Aserciones:** «HTTP 409»; «Contrato M6-55: codigo EVALUACION_EXISTENTE y mensaje»; «M6 no usa code/message (contrato aprobado, ver RESULTADOS)»\n\n**Siguiente:** «05.04 · NEG · M6 · Evaluar un intento inexistente»"
+            "description": "**Objetivo:** M6 · Evaluar de nuevo el mismo intento.\n\n**Módulo:** M6 · **Requisito funcional:** RF-12 · **Tipo:** Negativa (el rechazo es el resultado correcto)\n\n**Precondiciones:** Intento finalizado (04) y docente autenticado.\n\n**Variables requeridas:** `baseUrl`, `idIntento`, `origen`, `tokenDocente`, `idRubrica`\n\n**Variables que guarda:** —\n\n**HTTP esperado:** 409\n\n**Aserciones:** «HTTP 409»; «Contrato M6-55: codigo EVALUACION_EXISTENTE y mensaje»; «M6 no usa code/message (contrato aprobado, ver RESULTADOS)»\n\n**Siguiente:** «05.04 · NEG · M6 · Evaluar un intento inexistente»"
           },
           "event": [
             {
@@ -4537,7 +4541,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltan=[\"baseUrl\",\"idIntento\",\"tokenDocente\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                  "const faltan=[\"baseUrl\",\"idIntento\",\"idRubrica\",\"tokenDocente\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
                 ]
               }
             },
@@ -4575,9 +4579,9 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{}"
+              "raw": "{\n  \"idRubrica\": \"{{idRubrica}}\"\n}"
             },
-            "description": "**Objetivo:** M6 · Evaluar un intento inexistente.\n\n**Módulo:** M6 · **Requisito funcional:** RF-12 · **Tipo:** Negativa (el rechazo es el resultado correcto)\n\n**Precondiciones:** Intento finalizado (04) y docente autenticado.\n\n**Variables requeridas:** `baseUrl`, `origen`, `tokenDocente`\n\n**Variables que guarda:** —\n\n**HTTP esperado:** 403\n\n**Aserciones:** «HTTP 403 (no revela si el intento existe)»; «Contrato M6-55: codigo ACCESO_DENEGADO y mensaje»\n\n**Siguiente:** «05.05 · PN-14 · Calificación todavía privada»"
+            "description": "**Objetivo:** M6 · Evaluar un intento inexistente.\n\n**Módulo:** M6 · **Requisito funcional:** RF-12 · **Tipo:** Negativa (el rechazo es el resultado correcto)\n\n**Precondiciones:** Intento finalizado (04) y docente autenticado.\n\n**Variables requeridas:** `baseUrl`, `origen`, `tokenDocente`, `idRubrica`\n\n**Variables que guarda:** —\n\n**HTTP esperado:** 403\n\n**Aserciones:** «HTTP 403 (no revela si el intento existe)»; «Contrato M6-55: codigo ACCESO_DENEGADO y mensaje»\n\n**Siguiente:** «05.05 · PN-14 · Calificación todavía privada»"
           },
           "event": [
             {
@@ -4585,7 +4589,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltan=[\"baseUrl\",\"tokenDocente\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
+                  "const faltan=[\"baseUrl\",\"idRubrica\",\"tokenDocente\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltan.length) throw Error(\"Faltan variables del paso previo: \"+faltan.join(\", \"));"
                 ]
               }
             },
@@ -5535,7 +5539,7 @@
               "mode": "raw",
               "raw": "{\n  \"correo\": \"{{correoEstudiante}}\"\n}"
             },
-            "description": "**Objetivo:** Solicitar código al segundo estudiante.\n\n**Módulo:** M1 · **Requisito funcional:** RF-01 · **Tipo:** Positiva\n\n**Precondiciones:** Token de administrador vigente (carpeta 00).\n\n**Variables requeridas:** `baseUrl`, `origen`, `correoEstudiante`\n\n**Variables que guarda:** `challengeId`, `codigo`, `correoPrincipal`, `correoEstudiante`, `mensajesPrevios`\n\n**HTTP esperado:** 202\n\n**Aserciones:** «HTTP 202»; «Solicitud identificada»\n\n**Siguiente:** «07.13 · Validar código del segundo estudiante»"
+            "description": "**Objetivo:** Solicitar código al segundo estudiante.\n\n**Módulo:** M1 · **Requisito funcional:** RF-01 · **Tipo:** Positiva\n\n**Precondiciones:** Token de administrador vigente (carpeta 00).\n\n**Variables requeridas:** `baseUrl`, `origen`, `correoEstudiante`\n\n**Variables que guarda:** `challengeId`, `codigo`, `ultimaSolicitudCodigo`, `correoPrincipal`, `correoEstudiante`, `mensajesPrevios`\n\n**HTTP esperado:** 202\n\n**Aserciones:** «HTTP 202»; «Solicitud identificada»\n\n**Siguiente:** «07.13 · Validar código del segundo estudiante»"
           },
           "event": [
             {
@@ -5543,17 +5547,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const ultima = Number(pm.environment.get(\"ultimaSolicitudCodigo\") || 0); const falta = 61000 - (Date.now() - ultima);",
+                  "if (ultima && falta > 0) { console.log(\"D-B2.1: esperando \" + Math.ceil(falta / 1000) + \" s (mínimo 60 s entre códigos del mismo correo)\"); await new Promise((r) => setTimeout(r, falta)); }",
                   "if(pm.environment.get(\"perfilQA\")===\"LOCAL8080\" && !String(pm.environment.get(\"correoAlternoDemo\")??\"\").trim()){ console.log(\"DEMO sin correoAlternoDemo: bloque del segundo estudiante omitido\"); pm.execution.skipRequest(); }",
                   "pm.environment.set(\"correoPrincipal\",pm.environment.get(\"correoEstudiante\")); pm.environment.set(\"correoEstudiante\",pm.environment.get(\"correoAlterno\"));",
-                  "const faltantesQA=[\"baseUrl\",\"origen\",\"correoEstudiante\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
+                  "const faltantesQA=[\"baseUrl\",\"origen\",\"correoEstudiante\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));",
                   "pm.environment.unset(\"challengeId\"); pm.environment.set(\"codigo\",\"\");",
                   "pm.environment.unset(\"codigo\");",
                   "const p=pm.environment.get(\"puertoBuzon\"); if ([\"18182\",\"55825\"].includes(p)) { const lista=(await pm.sendRequest(\"http://127.0.0.1:\"+p+\"/api/v1/messages\")).json().messages; pm.environment.set(\"mensajesPrevios\",JSON.stringify(lista.map(m=>m.ID))); }"
@@ -5565,6 +5563,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "if (pm.response.code === 429) console.warn(\"429 AUTH_RATE_LIMITED: espera \" + pm.response.headers.get(\"Retry-After\") + \" s y vuelve a enviar (máximo 5 códigos por correo cada 15 min).\");",
                   "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
                   "pm.test(\"Solicitud identificada\", () => {",
                   "  const id = pm.response.json().challengeId;",
@@ -5572,7 +5571,8 @@
                   "  pm.environment.set(\"challengeId\", id);",
                   "  pm.environment.set(\"codigo\", \"\");",
                   "});",
-                  "if(pm.response.code>=400 && true) pm.execution.setNextRequest(null);"
+                  "if(pm.response.code>=400 && true) pm.execution.setNextRequest(null);",
+                  "if (pm.response.code === 202) pm.environment.set(\"ultimaSolicitudCodigo\", String(Date.now()));"
                 ]
               }
             }
@@ -7709,7 +7709,7 @@
               "mode": "raw",
               "raw": "{\n  \"correo\": \"{{correoEstudiante}}\"\n}"
             },
-            "description": "**Objetivo:** Pedir el código de acceso de 8 caracteres; llega por correo a correoAlta (vale 5 minutos, un solo uso).\n\n**Módulo:** M1 · **Requisito funcional:** RF-01 · **Tipo:** Positiva\n\n**Precondiciones:** Token de administrador vigente (carpeta 00).\n\n**Variables requeridas:** `baseUrl`, `origen`, `correoEstudiante`\n\n**Variables que guarda:** `challengeId`, `codigo`, `mensajesPrevios`\n\n**HTTP esperado:** 202\n\n**Aserciones:** «HTTP 202»; «Solicitud identificada»\n\n**Siguiente:** «08.17 · Paso 17 · 02 · M7 · Validar el código recibido por correo»\n\n**Origen:** «01 · Solicitar código por correo» (colección de demostración validada)."
+            "description": "**Objetivo:** Pedir el código de acceso de 8 caracteres; llega por correo a correoAlta (vale 5 minutos, un solo uso).\n\n**Módulo:** M1 · **Requisito funcional:** RF-01 · **Tipo:** Positiva\n\n**Precondiciones:** Token de administrador vigente (carpeta 00).\n\n**Variables requeridas:** `baseUrl`, `origen`, `correoEstudiante`\n\n**Variables que guarda:** `challengeId`, `codigo`, `ultimaSolicitudCodigo`, `mensajesPrevios`\n\n**HTTP esperado:** 202\n\n**Aserciones:** «HTTP 202»; «Solicitud identificada»\n\n**Siguiente:** «08.17 · Paso 17 · 02 · M7 · Validar el código recibido por correo»\n\n**Origen:** «01 · Solicitar código por correo» (colección de demostración validada)."
           },
           "event": [
             {
@@ -7717,6 +7717,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const ultima = Number(pm.environment.get(\"ultimaSolicitudCodigo\") || 0); const falta = 61000 - (Date.now() - ultima);",
+                  "if (ultima && falta > 0) { console.log(\"D-B2.1: esperando \" + Math.ceil(falta / 1000) + \" s (mínimo 60 s entre códigos del mismo correo)\"); await new Promise((r) => setTimeout(r, falta)); }",
                   "pm.environment.unset(\"challengeId\"); pm.environment.set(\"codigo\",\"\");",
                   "pm.environment.unset(\"codigo\");",
                   "const p=pm.environment.get(\"puertoBuzon\"); if ([\"18182\",\"55825\"].includes(p)) { const lista=(await pm.sendRequest(\"http://127.0.0.1:\"+p+\"/api/v1/messages\")).json().messages; pm.environment.set(\"mensajesPrevios\",JSON.stringify(lista.map(m=>m.ID))); }",
@@ -7729,6 +7731,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "if (pm.response.code === 429) console.warn(\"429 AUTH_RATE_LIMITED: espera \" + pm.response.headers.get(\"Retry-After\") + \" s y vuelve a enviar (máximo 5 códigos por correo cada 15 min).\");",
                   "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
                   "pm.test(\"Solicitud identificada\", () => {",
                   "  const id = pm.response.json().challengeId;",
@@ -7736,7 +7739,8 @@
                   "  pm.environment.set(\"challengeId\", id);",
                   "  pm.environment.set(\"codigo\", \"\");",
                   "});",
-                  "if(pm.response.code>=400 && true) pm.execution.setNextRequest(null);"
+                  "if(pm.response.code>=400 && true) pm.execution.setNextRequest(null);",
+                  "if (pm.response.code === 202) pm.environment.set(\"ultimaSolicitudCodigo\", String(Date.now()));"
                 ]
               }
             }

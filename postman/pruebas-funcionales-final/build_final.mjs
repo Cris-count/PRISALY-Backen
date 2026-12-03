@@ -46,7 +46,23 @@ function setScript(it, listen, lineas) {
 // F1: los scripts heredados distinguen DEMO (sin buzón local); en esta colección ese perfil se llama LOCAL8080.
 function adaptarPerfil(it) {
   for (const e of it.event || []) e.script.exec = e.script.exec.map((l) => l.replaceAll('perfilQA")==="DEMO"', 'perfilQA")==="LOCAL8080"'));
+  if (/acceso-estudiante\/solicitar$/.test(urlDe(it))) esperarReenvio(it);
   return it;
+}
+// D-B2.1 (LimiteAccesoEstudianteEnMemoria): mínimo 60 s entre solicitudes de código del mismo correo y máximo 5 cada
+// 15 min; si no, 429 AUTH_RATE_LIMITED con Retry-After. Es una regla legítima: la colección espera en lugar de fallar.
+function esperarReenvio(it) {
+  const pre = (it.event || []).filter((e) => e.listen === 'prerequest').flatMap((e) => e.script.exec);
+  const tst = (it.event || []).filter((e) => e.listen === 'test').flatMap((e) => e.script.exec);
+  it.event = [
+    { listen: 'prerequest', script: { type: 'text/javascript', exec: [
+      'const ultima = Number(pm.environment.get("ultimaSolicitudCodigo") || 0); const falta = 61000 - (Date.now() - ultima);',
+      'if (ultima && falta > 0) { console.log("D-B2.1: esperando " + Math.ceil(falta / 1000) + " s (mínimo 60 s entre códigos del mismo correo)"); await new Promise((r) => setTimeout(r, falta)); }',
+      ...pre] } },
+    { listen: 'test', script: { type: 'text/javascript', exec: [
+      'if (pm.response.code === 429) console.warn("429 AUTH_RATE_LIMITED: espera " + pm.response.headers.get("Retry-After") + " s y vuelve a enviar (máximo 5 códigos por correo cada 15 min).");',
+      ...tst, 'if (pm.response.code === 202) pm.environment.set("ultimaSolicitudCodigo", String(Date.now()));'] } },
+  ];
 }
 
 // ---------- Solicitudes nuevas (F4) ----------
@@ -71,16 +87,18 @@ const RUTA_APAGADA = [
   'pm.test("HTTP 404 de ruta (funcionalidad apagada en 8080, no es defecto)", () => pm.response.to.have.status(404));',
   'pm.test("Cuerpo genérico de Spring sin código de negocio", () => { const b=pm.response.json(); pm.expect(b.code).to.be.undefined; pm.expect(b.codigo).to.be.undefined; pm.expect(b.error).to.eql("Not Found"); });',
 ];
+// Mismo cuerpo válido que M6-02: con un cuerpo vacío el backend responde antes 400 SOLICITUD_INVALIDA.
+const CUERPO_EVALUACION = '{\n  "idRubrica": "{{idRubrica}}"\n}';
 const extra = {
   m6Existente: nueva('NEG · M6 · Evaluar de nuevo el mismo intento', 'POST', '{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}', H('tokenDocente'), [
     'pm.test("HTTP 409", () => pm.response.to.have.status(409));',
     'pm.test("Contrato M6-55: codigo EVALUACION_EXISTENTE y mensaje", () => { const b=pm.response.json(); pm.expect(b.codigo).to.eql("EVALUACION_EXISTENTE"); pm.expect(b.mensaje).to.be.a("string").and.not.empty; });',
     'pm.test("M6 no usa code/message (contrato aprobado, ver RESULTADOS)", () => { const b=pm.response.json(); pm.expect(b.code).to.be.undefined; pm.expect(b.message).to.be.undefined; });',
-  ], [requiere('baseUrl', 'idIntento', 'tokenDocente')], '{}'),
+  ], [requiere('baseUrl', 'idIntento', 'idRubrica', 'tokenDocente')], CUERPO_EVALUACION),
   m6Inexistente: nueva('NEG · M6 · Evaluar un intento inexistente', 'POST', '{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', H('tokenDocente'), [
     'pm.test("HTTP 403 (no revela si el intento existe)", () => pm.response.to.have.status(403));',
     'pm.test("Contrato M6-55: codigo ACCESO_DENEGADO y mensaje", () => { const b=pm.response.json(); pm.expect(b.codigo).to.eql("ACCESO_DENEGADO"); pm.expect(b.mensaje).to.be.a("string").and.not.empty; });',
-  ], [requiere('baseUrl', 'tokenDocente')], '{}'),
+  ], [requiere('baseUrl', 'idRubrica', 'tokenDocente')], CUERPO_EVALUACION),
   retroDocente: nueva('Consultar retroalimentación registrada (docente)', 'GET', '{{baseUrl}}/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion', H('tokenDocente'), [
     'pm.test("HTTP 200", () => pm.response.to.have.status(200));',
     'pm.test("Retroalimentación de la participación", () => { const b=pm.response.json(); pm.expect(JSON.stringify(b)).to.include(pm.environment.get("idParticipacion")); pm.expect(JSON.stringify(b).length).to.be.above(20); });',
