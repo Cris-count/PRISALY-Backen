@@ -102,7 +102,8 @@ class CasoPublicacionControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ALREADY_PUBLISHED", "ARCHIVED_CASE_OPERATION_PENDING", "CASE_INCOMPLETE",
-            "INCOMPLETE_RUBRIC", "INCONSISTENT_OPTIONS", "INVALID_QUESTION", "EVALUABLE_CONTENT_LOCKED", "CASE_NOT_PUBLISHED"})
+            "INCOMPLETE_RUBRIC", "QUESTION_WEIGHTS_INCOMPLETE", "INCONSISTENT_OPTIONS", "INVALID_QUESTION", "EVALUABLE_CONTENT_LOCKED",
+            "CASE_NOT_PUBLISHED"})
     void transicionNoPermitidaEs409(String codigo) throws Exception {
         when(port.publish(owner.toString(), id, fingerprint)).thenThrow(new CasoDomainException(codigo, "x"));
         send("publicar", etag).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(codigo))
