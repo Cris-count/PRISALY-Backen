@@ -299,6 +299,46 @@ class AccesoEstudianteBHttpIT {
         assertNull(fila.get("cargaCifrada"));
     }
 
+    @Test
+    void perfilEIntentoSeRecuperanEnUnaSesionNuevaYLaSesionVencidaNoLosExpone() throws Exception {
+        String correo = "recuperacion." + UUID.randomUUID() + "@prisaly.test";
+        UUID estudiante = estudiante(correo);
+        UUID intento = cadenaConIntento(estudiante);
+        String primera = AccesoEstudianteQa.login(http, port, jdbc, cifrador, correo);
+        assertEquals(200, get("/v1/estudiantes/me", primera).statusCode());
+        var antes = json.readTree(get("/v1/estudiantes/intentos", primera).body());
+        assertEquals(intento.toString(), antes.get("intentos").get(0).get("idIntento").asText());
+        int participaciones = cuenta("SELECT count(*) FROM \"Participacion\"");
+        int intentos = cuenta("SELECT count(*) FROM \"Intento\"");
+        assertEquals(204, post("/v1/acceso-estudiante/cerrar-sesion", "{}", ORIGIN, primera).statusCode());
+        // D-B2.1 exige 60 segundos entre solicitudes del mismo correo, incluso después del logout.
+        // Se respeta la política real; no se cambia el reloj, el limitador ni la configuración del producto.
+        Thread.sleep(com.prisaly.m1.domain.student.PoliticaCodigoAcceso.REENVIO_MINIMO.plusSeconds(1));
+        String nueva = AccesoEstudianteQa.login(http, port, jdbc, cifrador, correo);
+        assertFalse(primera.equals(nueva), "el nuevo acceso debe emitir otra sesión");
+        for (int n = 0; n < 3; n++) {
+            var respuesta = get("/v1/estudiantes/intentos", nueva);
+            assertEquals(200, respuesta.statusCode());
+            var recuperado = json.readTree(respuesta.body()).get("intentos");
+            assertEquals(antes.get("intentos"), recuperado);
+            assertEquals(1, recuperado.size());
+            assertTrue(recuperado.get(0).get("fase").isNull(), "sin fases publicadas no se consulta la tabla candidata");
+            assertEquals(200, get("/v1/estudiantes/me", nueva).statusCode());
+        }
+        assertEquals(participaciones, cuenta("SELECT count(*) FROM \"Participacion\""));
+        assertEquals(intentos, cuenta("SELECT count(*) FROM \"Intento\""));
+        // Solo envejece la sesión sintética de este contenedor: no modifica el TTL ni la política DD-02.
+        jdbc.update("UPDATE \"SesionEstudiante\" SET \"fechaCreacion\"=now()-interval '9 hours',"
+                + " \"fechaExpiracion\"=now()-interval '1 hour', \"fechaUltimaActividad\"=now()-interval '2 hours'"
+                + " WHERE \"idEstudiante\"=?", estudiante);
+        for (String ruta : List.of("/v1/estudiantes/me", "/v1/estudiantes/intentos")) {
+            var rechazada = get(ruta, nueva);
+            assertEquals(401, rechazada.statusCode());
+            assertFalse(rechazada.body().contains(correo));
+            assertFalse(rechazada.body().contains(intento.toString()));
+        }
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private int cuenta(String sql, Object... args) { return jdbc.queryForObject(sql, Integer.class, args); }
