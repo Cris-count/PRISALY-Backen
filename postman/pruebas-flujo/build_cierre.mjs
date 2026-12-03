@@ -8,9 +8,18 @@ const leer = ruta => JSON.parse(fs.readFileSync(path.join(raiz, ruta)));
 const guardar = (ruta, obj) => fs.writeFileSync(path.join(resultados, ruta), JSON.stringify(obj, null, 2)+"\n");
 const origen = leer("postman/pruebas-flujo/importar/PRISALY.postman_collection.json");
 const entorno = leer("postman/pruebas-flujo/importar/PRISALY.postman_environment.json");
-const [admin, docente, alumno, negativos, reglas, flagsAdmin, flagsEst, m5, m6] = origen.item;
+const [admin, docente, alumno, negativos, reglas, flagsAdmin, flagsEst] = origen.item;
+const m5 = origen.item.find(g => g.name.startsWith("M5 · Participación e intentos"));
+const m6 = origen.item.find(g => g.name.startsWith("M6 · Evaluación y calificaciones"));
+if (!m5 || !m6) throw new Error("Faltan carpetas M5/M6");
 const [identidad, casos, agenda, cierreDocente] = docente.item;
 const copiar = structuredClone;
+function normalizarVariables(x) {
+  if (typeof x === "string") return x.replaceAll("pm.collectionVariables.", "pm.environment.").replaceAll("pm.variables.set(", "pm.environment.set(").replaceAll("pm.variables.unset(", "pm.environment.unset(").replaceAll("pm.variables.get(", "pm.environment.get(");
+  if (Array.isArray(x)) return x.map(normalizarVariables);
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k,v]) => [k,normalizarVariables(v)]));
+  return x;
+}
 const grupo = (name, item, auth) => ({name,item,...(auth ? {auth} : {})});
 const script = (listen, exec) => ({listen,script:{type:"text/javascript",exec}});
 function anexar(p, tipo, ...lineas) {
@@ -30,35 +39,40 @@ function hoja(name, method, ruta, status, pruebas=[], body, token) {
 }
 const comprobar = (titulo,exp) => 'pm.test('+JSON.stringify(titulo)+', () => { '+exp+' });';
 const codigo = c => comprobar("Código "+c,'pm.expect(pm.response.json().code).to.eql('+JSON.stringify(c)+');');
-const obtener = n => 'pm.collectionVariables.get("'+n+'")';
+const obtener = n => 'pm.environment.get("'+n+'")';
 const intento="/v1/estudiantes/intentos/{{idIntento}}";
 const health=hoja("Verificar API y ambiente", "GET","/health",200,[comprobar("Servicio PRISALY",'pm.expect(pm.response.json().service).to.eql("prisaly-backend");')]);
 const independiente=hoja("Alta independiente con el segundo perfil","POST","/v1/personal/estudiantes",201,[
-    comprobar("Cuenta independiente activa",'const b=pm.response.json(); pm.expect(b.estado).to.eql("Activo"); pm.expect(b.correo).to.eql(pm.collectionVariables.get("correoAlterno")); pm.collectionVariables.set("idAlterno", b.idEstudiante);')
+    comprobar("Cuenta independiente activa",'const b=pm.response.json(); pm.expect(b.estado).to.eql("Activo"); pm.expect(b.correo).to.eql(pm.environment.get("correoAlterno")); pm.environment.set("idAlterno", b.idEstudiante);')
 ],{nombre:"Segundo estudiante QA",correo:"{{correoAlterno}}"});
-anexar(independiente,"prerequest",'pm.collectionVariables.set("correoAlterno","qa."+pm.variables.replaceIn("{{$guid}}")+"@prisaly.test");',
-    'const k=pm.environment.get("altaEstudiantePor")==="docente"?"tokenAdmin":"tokenDocente"; pm.request.headers.upsert({key:"Authorization",value:"Bearer "+pm.collectionVariables.get(k)});');
+anexar(independiente,"prerequest",'pm.environment.set("correoAlterno","qa."+pm.variables.replaceIn("{{$guid}}")+"@prisaly.test");',
+    'const k=pm.environment.get("altaEstudiantePor")==="docente"?"tokenAdmin":"tokenDocente"; pm.request.headers.upsert({key:"Authorization",value:"Bearer "+pm.environment.get(k)});');
 const altaRuta="/v1/personal/estudiantes";
 const rechazoAlta=[
     hoja("PN-16 · Correo estudiantil duplicado","POST",altaRuta,409,[codigo("DUPLICATE_EMAIL")],{nombre:"Repetido",correo:"{{correoEstudiante}}"},"tokenDocente"),
     hoja("Alta estudiantil con correo inválido","POST",altaRuta,400,[codigo("VALIDATION_ERROR")],{nombre:"Inválido",correo:"sin-arroba"},"tokenAdmin"),
     hoja("Alta estudiantil sin identidad de personal","POST",altaRuta,401,[codigo("UNAUTHENTICATED")],{nombre:"Sin identidad",correo:"sin.identidad@prisaly.test"})
 ];
-const rec = m5.item;
+// Mantiene la forma histórica rec[0], rec[1], rec[2] sin depender del resto de M5.
+const rec = m5.item.filter(p => p.name.startsWith("M5-01 ·") || p.name.startsWith("M5-07 ·") || p.name.startsWith("M5-10 ·"));
 const leerIntento=hoja("Consultar el intento propio","GET",intento,200,[comprobar("Identidad del intento",'pm.expect(pm.response.json().idIntento).to.eql('+obtener("idIntento")+');')]);
 const contenido=hoja("Recuperar contenido autorizado","GET",intento+"/contenido",200,[comprobar("Contenido JSON","pm.response.to.be.json;")]);
 const fase=hoja("Consultar fase del caso tradicional","GET",intento+"/fase",200,[comprobar("Caso sin fases",'pm.expect(pm.response.json().fase).to.eql("SIN_FASES");')]);
 const putRespuesta=intento+"/respuestas/{{idPregunta}}";
 const obsoleta=hoja("PN-12 · Revisión obsoleta","PUT",putRespuesta,409,[codigo("REVISION_OBSOLETA")],{idOpcionSeleccionada:"{{idOpcionCorrecta}}",revisionEsperada:0});
-const actualizar=hoja("Actualizar respuesta con la revisión persistida","PUT",putRespuesta,200,[comprobar("Revisión incrementada",'pm.expect(pm.response.json().revision).to.eql(2);')],{idOpcionSeleccionada:"{{idOpcionCorrecta}}",revisionEsperada:1});
+const actualizar=m5.item.find(p=>p.name.startsWith("M5-08 ·")); if(!actualizar) throw new Error("Falta M5-08");
 const participaciones=hoja("Localizar participación del estudiante convocado","GET","/v1/docente/sesiones/{{sesionId}}/participaciones",200,[
-    comprobar("Misma convocatoria",'const fila=pm.response.json().items.find(i=>i.idConvocatoria==='+obtener("convocatoriaId")+'); pm.expect(fila.idParticipacion).to.be.a("string"); pm.collectionVariables.set("idParticipacion",fila.idParticipacion);')
+    comprobar("Misma convocatoria",'const fila=pm.response.json().items.find(i=>i.idConvocatoria==='+obtener("convocatoriaId")+'); pm.expect(fila.idParticipacion).to.be.a("string"); pm.environment.set("idParticipacion",fila.idParticipacion);')
 ],null,"tokenDocente");
 const retroRuta="/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion";
 const texto="Revisión de práctica QA";
 const retro=hoja("Registrar retroalimentación docente","POST",retroRuta,201,[comprobar("Texto guardado",'pm.expect(pm.response.json().contenido).to.eql("'+texto+'");')],{contenido:texto},"tokenDocente");
 const privada=hoja("PN-14 · Calificación todavía privada","GET",intento+"/calificacion",404,[codigo("CALIFICACION_NO_DISPONIBLE")]);
-const [evaluar,consultar,liberar,resultado]=m6.item;
+const evaluar=m6.item.find(p=>p.name.startsWith("M6-02 ·"));
+const consultar=m6.item.find(p=>p.name.startsWith("M6-03 ·"));
+const liberar=m6.item.find(p=>p.name.startsWith("M6-06 ·"));
+const resultado=m6.item.find(p=>p.name.startsWith("M6-07 ·"));
+if (!evaluar || !consultar || !liberar || !resultado) throw new Error("Faltan peticiones M6-02/03/06/07");
 anexar(resultado,"test",comprobar("Retroalimentación del docente visible",'pm.expect(pm.response.json().retroalimentacionGeneral).to.eql("'+texto+'");'));
 const programacion = agenda.item.slice(0,-2);
 const abrir=agenda.item.at(-2), cerrar=agenda.item.at(-1);
@@ -79,14 +93,14 @@ const leerCorreo = [
     '  const buzon="http://127.0.0.1:"+puerto+"/api/v1/";',
     '  for(let n=0;n<30;n++){',
     '    const lista=(await pm.sendRequest(buzon+"messages")).json().messages;',
-    '    const nuevo=lista.find(m=>m.To.some(t=>t.Address===correo) && !JSON.parse(pm.collectionVariables.get("mensajesPrevios")||"[]").includes(m.ID) && /c[oó]digo/i.test(m.Subject));',
+    '    const nuevo=lista.find(m=>m.To.some(t=>t.Address===correo) && !JSON.parse(pm.environment.get("mensajesPrevios")||"[]").includes(m.ID) && /c[oó]digo/i.test(m.Subject));',
     '    if(nuevo){const mensaje=(await pm.sendRequest(buzon+"message/"+nuevo.ID)).json(); const match=mensaje.Text.match(/\\b\\d{8}\\b/); if(match){pm.environment.set("codigo",match[0]);break;}}',
     '    await new Promise(resolve=>setTimeout(resolve,400));',
     '  }',
     '}'
 ];
 anexar(pedir,"prerequest",'pm.environment.unset("codigo");',
-    'const p=pm.environment.get("puertoBuzon"); if (["18182","18183"].includes(p)) { const lista=(await pm.sendRequest("http://127.0.0.1:"+p+"/api/v1/messages")).json().messages; pm.collectionVariables.set("mensajesPrevios",JSON.stringify(lista.map(m=>m.ID))); }');
+    'const p=pm.environment.get("puertoBuzon"); if (["18182","18183"].includes(p)) { const lista=(await pm.sendRequest("http://127.0.0.1:"+p+"/api/v1/messages")).json().messages; pm.environment.set("mensajesPrevios",JSON.stringify(lista.map(m=>m.ID))); }');
 anexar(validar,"prerequest",...leerCorreo);
 const mail= {name:"Comprobar entrega de convocatoria en Mailpit",request:{method:"GET",url:"http://127.0.0.1:{{puertoBuzon}}/api/v1/messages"},event:[script("test",[
     comprobar("Buzón responde",'pm.response.to.have.status(200);'),
@@ -94,7 +108,7 @@ const mail= {name:"Comprobar entrega de convocatoria en Mailpit",request:{method
 ])]};
 const getOrigen = (f, inicio) => {
     function hojas(o){return o.flatMap(x=>x.item?hojas(x.item):[x]);}
-    return hojas(leer("postman/PRISALY-"+f+".postman_collection.json").item).find(p=>p.name.startsWith(inicio+" |"));
+    return normalizarVariables(hojas(leer("postman/PRISALY-"+f+".postman_collection.json").item).find(p=>p.name.startsWith(inicio+" |")));
 };
 const credMal=getOrigen("Integrante-1","01-02");
 const invalido=hoja("PN-18 · Sesión estudiantil cerrada","GET","/v1/estudiantes/convocatorias",401,[codigo("UNAUTHENTICATED")]);
@@ -105,7 +119,7 @@ function preparar(nombre,perfil,item){
     const c={info:{name:nombre,schema:origen.info.schema},variable:[{key:"perfilEsperado",value:perfil}],event:[borrar],item:copiar(item)};
     function visitar(lista){for(const p of lista){if(p.item){visitar(p.item);continue;}
         const refs=[...new Set([...JSON.stringify(p.request).matchAll(/{{(\w+)}}/g)].map(m=>m[1]))];
-        if(refs.length) anexar(p,"prerequest",'const faltantesQA='+JSON.stringify(refs)+'.filter(k=>!String(pm.variables.get(k)??"").trim()); if(faltantesQA.length) throw Error("Faltan variables: "+faltantesQA.join(", "));');
+        if(refs.length) anexar(p,"prerequest",'const faltantesQA='+JSON.stringify(refs)+'.filter(k=>!String(pm.environment.get(k)??"").trim()); if(faltantesQA.length) throw Error("Faltan variables: "+faltantesQA.join(", "));');
         if(perfil==="A") anexar(p,"test",'if(pm.response.code>=400 && '+JSON.stringify(!/status\([45]/.test(p.event.find(e=>e.listen==="test").script.exec.join(" ")))+') pm.execution.setNextRequest(null);');
     }}
     visitar(c.item);return c;
@@ -134,20 +148,20 @@ const guion={formato:"prisaly-guion-1",inicio:"hospital",espacios:[{idEspacio:"h
 const narrativa="/v1/casos/{{idCaso}}/narrativa";
 a[3].item.push(hoja("Guardar narrativa del caso","PUT",narrativa,200,[],guion,"tokenDocente"),
     hoja("Recuperar borrador del Case Builder","GET",narrativa,200,[comprobar("Guion conservado",'pm.expect(pm.response.json().borrador.definicion.inicio).to.eql("hospital");')],null,"tokenDocente"),
-    hoja("Publicar narrativa para el simulador","POST",narrativa+"/publicar",200,[comprobar("Hash de la publicación",'const b=pm.response.json(); pm.expect(b.estado).to.eql("Publicado"); pm.collectionVariables.set("hashGuion",b.hashDefinicion);')],null,"tokenDocente"));
+    hoja("Publicar narrativa para el simulador","POST",narrativa+"/publicar",200,[comprobar("Hash de la publicación",'const b=pm.response.json(); pm.expect(b.estado).to.eql("Publicado"); pm.environment.set("hashGuion",b.hashDefinicion);')],null,"tokenDocente"));
 const faseInteractiva=hoja("Recuperar fase de exploración","GET",intento+"/fase",200,[comprobar("Exploración activa",'pm.expect(pm.response.json().fase).to.eql("EXPLORACION");')]);
-const guionIntento=hoja("Recuperar narrativa del intento","GET",intento+"/narrativa",200,[comprobar("Mismo guion publicado",'pm.expect(pm.response.json().hashDefinicion).to.eql(pm.collectionVariables.get("hashGuion"));')]);
+const guionIntento=hoja("Recuperar narrativa del intento","GET",intento+"/narrativa",200,[comprobar("Mismo guion publicado",'pm.expect(pm.response.json().hashDefinicion).to.eql(pm.environment.get("hashGuion"));')]);
 const cambiar=hoja("Avanzar al cuestionario","POST",intento+"/cuestionario",200,[comprobar("Primera transición",'pm.expect(pm.response.json().yaIniciado).to.be.false;')]);
 a[6].item.splice(2,2,faseInteractiva,guionIntento,cambiar,contenido);
 const segundo=copiar(pedir);
 segundo.name="Solicitar código al segundo estudiante";
-segundo.event.unshift(script("prerequest",['pm.collectionVariables.set("correoPrincipal",pm.environment.get("correoEstudiante")); pm.environment.set("correoEstudiante",pm.collectionVariables.get("correoAlterno"));']));
+segundo.event.unshift(script("prerequest",['pm.environment.set("correoPrincipal",pm.environment.get("correoEstudiante")); pm.environment.set("correoEstudiante",pm.environment.get("correoAlterno"));']));
 const validarOtro=copiar(validar); validarOtro.name="Validar código del segundo estudiante";
 const sinConvocar=hoja("PN-09 · Estudiante sin convocatoria","POST","/v1/estudiantes/sesiones/{{sesionId}}/intentos",404,[codigo("CONVOCATORIA_NO_ENCONTRADA")]);
 const ajeno=hoja("PN-11 · Intento ajeno","GET",intento,403,[codigo("FORBIDDEN")]);
 const notaAjena=hoja("Calificación ajena","GET",intento+"/calificacion",403,[codigo("FORBIDDEN")]);
 const rutaSec="/m4/sesiones/{{sesionSecundaria}}";
-const crearSec=hoja("Programar sesión para probar el cierre","POST","/m4/sesiones",201,[comprobar("Sesión distinta",'const id=pm.response.json().id; pm.expect(id).not.to.eql(pm.collectionVariables.get("sesionId")); pm.collectionVariables.set("sesionSecundaria",id);')],null,"tokenDocente");
+const crearSec=hoja("Programar sesión para probar el cierre","POST","/m4/sesiones",201,[comprobar("Sesión distinta",'const id=pm.response.json().id; pm.expect(id).not.to.eql(pm.environment.get("sesionId")); pm.environment.set("sesionSecundaria",id);')],null,"tokenDocente");
 crearSec.request.body=copiar(programacion[0].request.body);
 crearSec.request.body.raw=crearSec.request.body.raw.replace(/"titulo":\s*"[^"]+"/,'"titulo":"Segunda sesión QA"');
 crearSec.request.header.push({key:"Content-Type",value:"application/json"});
@@ -158,13 +172,13 @@ const segundaSesion=[crearSec,hoja("Convocar segundo estudiante","POST",rutaSec+
     hoja("PN-10 · Primer intento tras cierre académico","POST","/v1/estudiantes/sesiones/{{sesionSecundaria}}/intentos",403,[codigo("INICIO_NO_AUTORIZADO")])];
 a[8].item.push(salir,segundo,validarOtro,sinConvocar,ajeno,notaAjena,...segundaSesion);
 const salirSegundo=copiar(salir);salirSegundo.name="Cerrar sesión del segundo estudiante";
-anexar(salirSegundo,"test",'pm.environment.set("correoEstudiante",pm.collectionVariables.get("correoPrincipal"));');
+anexar(salirSegundo,"test",'pm.environment.set("correoEstudiante",pm.environment.get("correoPrincipal"));');
 a[9].item[2]=salirSegundo;anexar(rec[0],"test",comprobar("Límite temporal vigente",'const i=pm.response.json().intento; pm.expect(Date.parse(i.limiteTemporal)).to.be.above(Date.parse(i.inicio));'));
-const reanudar=hoja("Reanudar conserva el intento","POST","/v1/estudiantes/sesiones/{{sesionId}}/intentos",200,[comprobar("Reanudación del mismo intento",'const b=pm.response.json(); pm.expect(b.reanudado).to.be.true; pm.expect(b.intento.idIntento).to.eql(pm.collectionVariables.get("idIntento"));')]);
+const reanudar=hoja("Reanudar conserva el intento","POST","/v1/estudiantes/sesiones/{{sesionId}}/intentos",200,[comprobar("Reanudación del mismo intento",'const b=pm.response.json(); pm.expect(b.reanudado).to.be.true; pm.expect(b.intento.idIntento).to.eql(pm.environment.get("idIntento"));')]);
 a[6].item.splice(1,0,reanudar);
 a[6].item.splice(-1,0,hoja("Consultar completitud","GET",intento+"/completitud",200,[comprobar("Respuesta de progreso","pm.response.to.be.json;")]));
-const liberarDos=hoja("Repetir liberación conserva la nota","POST","/v1/evaluacion/intentos/{{idIntento}}/liberacion",200,[comprobar("Misma calificación liberada",'pm.expect(pm.response.json().idCalificacion).to.eql(pm.collectionVariables.get("idCalificacion"));')],null,"tokenDocente");
-anexar(liberar,"test",comprobar("Identificador de calificación",'const id=pm.response.json().idCalificacion; pm.expect(id).to.be.a("string"); pm.collectionVariables.set("idCalificacion",id);'));
+const liberarDos=hoja("Repetir liberación conserva la nota","POST","/v1/evaluacion/intentos/{{idIntento}}/liberacion",200,[comprobar("Misma calificación liberada",'pm.expect(pm.response.json().idCalificacion).to.eql(pm.environment.get("idCalificacion"));')],null,"tokenDocente");
+anexar(liberar,"test",comprobar("Identificador de calificación",'const id=pm.response.json().idCalificacion; pm.expect(id).to.be.a("string"); pm.environment.set("idCalificacion",id);'));
 a[7].item.splice(-1,0,liberarDos);
 const antigua=getOrigen("M3-Casos","M3-B-14");
 
@@ -176,7 +190,7 @@ for(const p of dh){
     if(exp.includes("status(404)")) anexar(p,"test",comprobar("404 de enrutamiento sobre la ruta solicitada",'const b=pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.error).to.eql("Not Found"); pm.expect(b.path).to.eql(pm.variables.replaceIn(pm.request.url.toString()).replace(/^https?:\\/\\/[^/]+/,""));'));
     if(exp.includes("status(401)")) anexar(p,"test",codigo("UNAUTHENTICATED"));
     if(exp.includes("status(405)")) anexar(p,"test",comprobar("El recurso admite POST",'pm.expect(pm.response.headers.get("Allow")).to.include("POST");'));
-}a[3].item.push(hoja("Listar mis casos publicados","GET","/v1/casos",200,[comprobar("Caso de la campaña presente",'pm.expect(pm.response.json().items.map(x=>x.idCaso)).to.include(pm.collectionVariables.get("idCaso"));')],null,"tokenDocente"));
+}a[3].item.push(hoja("Listar mis casos publicados","GET","/v1/casos",200,[comprobar("Caso de la campaña presente",'pm.expect(pm.response.json().items.map(x=>x.idCaso)).to.include(pm.environment.get("idCaso"));')],null,"tokenDocente"));
 const fechasInvalidas=getOrigen("M4-PT-DCP-01","PM4-11");
 fechasInvalidas.request.body.raw=fechasInvalidas.request.body.raw.replace("{{casoId}}","{{idCaso}}");
 const duracion=hoja("Rechazar duración negativa","POST","/m4/sesiones",400,[codigo("M4-VALIDACION")],null,"tokenDocente");

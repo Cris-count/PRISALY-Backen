@@ -52,7 +52,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -71,12 +71,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "for(const k of [\"idAdmin\",\"idNuevo\",\"idDocente\",\"idCrearCaso\",\"idConsultarCaso\",\"idModificarCaso\",\"idPublicarCaso\",\"idGestionarSesion\",\"idsPermisosAsignados\"]) pm.environment.unset(k);",
+                  "pm.environment.unset(\"accessToken\");",
+                  "pm.environment.unset(\"tokenAdmin\");",
                   "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
                   "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));",
-                  "const faltantesQA=[\"baseUrl\",\"adminEmail\",\"adminPassword\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"baseUrl\",\"adminEmail\",\"adminPassword\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             },
@@ -93,8 +95,8 @@
                   "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
                   "}",
                   "const t = pm.response.json().accessToken; pm.test(\"token recibido\", () => pm.expect(t).to.be.a(\"string\").and.not.empty);",
-                  "if (t) pm.collectionVariables.set(\"tokenAdmin\", t);",
-                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.collectionVariables.set(\"idAdmin\", pm.response.json().userId);"
+                  "if (t) pm.environment.set(\"tokenAdmin\", t);",
+                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.environment.set(\"idAdmin\", pm.response.json().userId);"
                 ]
               }
             }
@@ -159,8 +161,9 @@
                   "const responsable = pm.environment.get(\"altaEstudiantePor\");",
                   "if (![\"administrador\", \"docente\"].includes(responsable)) throw new Error(\"altaEstudiantePor debe ser administrador o docente\");",
                   "if (responsable !== \"administrador\") pm.execution.skipRequest();",
-                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));",
-                  "const faltantesQA=[\"baseUrl\",\"tokenAdmin\",\"nombreAlta\",\"correoAlta\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "for(const k of [\"idEstudiante\",\"idEstudianteCreado\",\"estudianteId\",\"correoEstudiante\"]) pm.environment.unset(k);",
+                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.environment.get(k) ?? \"\")));",
+                  "const faltantesQA=[\"baseUrl\",\"tokenAdmin\",\"nombreAlta\",\"correoAlta\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             },
@@ -177,6 +180,9 @@
                   "    pm.expect(e.idEstudiante).to.be.a(\"string\").and.not.empty;",
                   "    pm.expect(e.correo).to.be.a(\"string\").and.not.empty;",
                   "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                  "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                  "    pm.environment.set(\"idEstudiante\", e.idEstudiante); pm.environment.set(\"idEstudiante\", e.idEstudiante);",
+                  "    pm.environment.set(\"estudianteId\", e.idEstudiante); pm.environment.set(\"estudianteId\", e.idEstudiante);",
                   "    pm.environment.set(\"correoEstudiante\", e.correo);",
                   "  });",
                   "}"
@@ -208,6 +214,18 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"challengeId\"); pm.environment.set(\"codigo\",\"\");",
+                  "pm.environment.unset(\"codigo\");",
+                  "const p=pm.environment.get(\"puertoBuzon\"); if ([\"18182\",\"18183\"].includes(p)) { const lista=(await pm.sendRequest(\"http://127.0.0.1:\"+p+\"/api/v1/messages\")).json().messages; pm.environment.set(\"mensajesPrevios\",JSON.stringify(lista.map(m=>m.ID))); }",
+                  "const faltantesQA=[\"baseUrl\",\"origen\",\"correoEstudiante\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -216,20 +234,9 @@
                   "pm.test(\"Solicitud identificada\", () => {",
                   "  const id = pm.response.json().challengeId;",
                   "  pm.expect(id).to.be.a(\"string\").and.not.empty;",
-                  "  pm.collectionVariables.set(\"challengeId\", id);",
+                  "  pm.environment.set(\"challengeId\", id);",
                   "  pm.environment.set(\"codigo\", \"\");",
                   "});"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.environment.unset(\"codigo\");",
-                  "const p=pm.environment.get(\"puertoBuzon\"); if ([\"18182\",\"18183\"].includes(p)) { const lista=(await pm.sendRequest(\"http://127.0.0.1:\"+p+\"/api/v1/messages\")).json().messages; pm.collectionVariables.set(\"mensajesPrevios\",JSON.stringify(lista.map(m=>m.ID))); }",
-                  "const faltantesQA=[\"baseUrl\",\"origen\",\"correoEstudiante\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -264,7 +271,7 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
                   "pm.test(\"Sesión de estudiante emitida\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/prisaly_estudiante=[^;]+;/));",
-                  "if (pm.response.code === 204) pm.environment.set(\"codigo\", \"\");"
+                  "if (pm.response.code === 204) { pm.environment.set(\"codigo\", \"\"); pm.environment.unset(\"codigo\"); pm.environment.unset(\"challengeId\"); }"
                 ]
               }
             },
@@ -282,12 +289,12 @@
                   "  const buzon=\"http://127.0.0.1:\"+puerto+\"/api/v1/\";",
                   "  for(let n=0;n<30;n++){",
                   "    const lista=(await pm.sendRequest(buzon+\"messages\")).json().messages;",
-                  "    const nuevo=lista.find(m=>m.To.some(t=>t.Address===correo) && !JSON.parse(pm.collectionVariables.get(\"mensajesPrevios\")||\"[]\").includes(m.ID) && /c[oó]digo/i.test(m.Subject));",
+                  "    const nuevo=lista.find(m=>m.To.some(t=>t.Address===correo) && !JSON.parse(pm.environment.get(\"mensajesPrevios\")||\"[]\").includes(m.ID) && /c[oó]digo/i.test(m.Subject));",
                   "    if(nuevo){const mensaje=(await pm.sendRequest(buzon+\"message/\"+nuevo.ID)).json(); const match=mensaje.Text.match(/\\b\\d{8}\\b/); if(match){pm.environment.set(\"codigo\",match[0]);break;}}",
                   "    await new Promise(resolve=>setTimeout(resolve,400));",
                   "  }",
                   "}",
-                  "const faltantesQA=[\"baseUrl\",\"origen\",\"challengeId\",\"codigo\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"baseUrl\",\"origen\",\"challengeId\",\"codigo\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -308,7 +315,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
@@ -333,7 +340,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenDocente\",\"baseUrl\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -355,7 +362,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/intentos",
+            "url": "{{baseUrl}}/v1/estudiantes/sesiones/{{sesionId}}/intentos",
             "description": "prisaly.m5.inicio-finalizacion.publicacion.enabled=false (IntentosM5Controlador condicionado)."
           },
           "event": [
@@ -375,7 +382,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"sesionId\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -397,7 +404,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/finalizar",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/finalizar",
             "description": "Mismo flag de publicación de M5; sin publicar → 404."
           },
           "event": [
@@ -417,7 +424,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -439,7 +446,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}",
             "description": "GET /v1/estudiantes/intentos/{id} está registrado (DC-DD02-01) pero exige sesión de estudiante; sin token → 401."
           },
           "event": [
@@ -458,7 +465,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -485,11 +492,11 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/respuestas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/respuestas/{{idPregunta}}",
             "description": "PUT de respuesta registrado pero exige sesión de estudiante.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idOpcionSeleccionada\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n  \"revisionEsperada\": 0\n}",
+              "raw": "{\n  \"idOpcionSeleccionada\": \"{{idOpcionSeleccionada}}\",\n  \"revisionEsperada\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -513,7 +520,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"idIntento\",\"idPregunta\",\"idOpcionSeleccionada\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -535,7 +542,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/contenido",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/contenido",
             "description": "ContenidoIntentoEstudianteControlador registrado; exige sesión de estudiante."
           },
           "event": [
@@ -554,7 +561,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -576,7 +583,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/fase",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/fase",
             "description": "prisaly.m5.exploracion.fases.http.enabled=false → FasesIntentoEstudianteControlador no registrado."
           },
           "event": [
@@ -596,7 +603,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -611,15 +618,29 @@
             "method": "POST",
             "header": [
               {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-            "description": "prisaly.m6.evaluacion.enabled=false."
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
+            "description": "prisaly.m6.evaluacion.enabled=false. Requiere docente Bearer, intento finalizado, idRubrica real y esquema.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRubrica\": \"{{idRubrica}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -638,7 +659,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenDocente\",\"baseUrl\",\"idIntento\",\"idRubrica\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -654,13 +675,13 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
             "description": "prisaly.m6.evaluacion.enabled=false."
           },
           "event": [
@@ -680,7 +701,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenDocente\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -696,13 +717,13 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/liberacion",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}/liberacion",
             "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
           },
           "event": [
@@ -722,7 +743,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenDocente\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -744,7 +765,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/calificacion",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/calificacion",
             "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
           },
           "event": [
@@ -764,7 +785,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"origen\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"origen\",\"baseUrl\",\"idIntento\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -785,13 +806,13 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/docente/participaciones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/retroalimentacion",
+            "url": "{{baseUrl}}/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion",
             "description": "prisaly.m6.retroalimentacion.enabled=false (DD-12).",
             "body": {
               "mode": "raw",
@@ -820,7 +841,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenDocente\",\"baseUrl\",\"idParticipacion\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -836,13 +857,13 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/docente/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reporte-participacion",
+            "url": "{{baseUrl}}/v1/docente/sesiones/{{sesionId}}/reporte-participacion",
             "description": "prisaly.m7.reportes.participacion.enabled=false (ReporteParticipacionController condicionado)."
           },
           "event": [
@@ -862,7 +883,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenDocente\",\"baseUrl\",\"sesionId\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -894,7 +915,7 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
                   "pm.test(\"Cookie retirada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"Max-Age=0\"));",
-                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"challengeId\");"
+                  "if (pm.response.code === 204) pm.environment.unset(\"challengeId\");"
                 ]
               }
             },
@@ -903,7 +924,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"baseUrl\",\"origen\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"baseUrl\",\"origen\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }
@@ -934,7 +955,9 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
                   "if (pm.response.code === 204) {",
-                  "  pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "  pm.environment.unset(\"tokenAdmin\");",
+                  "  pm.environment.unset(\"accessToken\");",
+                  "  pm.environment.unset(\"idAdmin\");",
                   "}"
                 ]
               }
@@ -944,7 +967,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.variables.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
+                  "const faltantesQA=[\"tokenAdmin\",\"baseUrl\"].filter(k=>!String(pm.environment.get(k)??\"\").trim()); if(faltantesQA.length) throw Error(\"Faltan variables: \"+faltantesQA.join(\", \"));"
                 ]
               }
             }

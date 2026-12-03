@@ -1,0 +1,2405 @@
+[
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.ComposicionInstitucionalM1IT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.ComposicionM3LecturaInstitucionalIT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.ConsultaUsuariosPostgreSqlIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.ContextoAcademicoM3M6IT",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.EntregaCodigoAccesoJdbcPostgreSqlIT",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.EsquemaAccesoEstudiantePostgreSqlIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.EsquemaDd02bPostgreSqlIT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.GuionNarrativoPostgreSqlIT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.HistorialM4M5IT",
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.InvestigacionDc116PostgreSqlIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.M3CasoCreationIT",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.M4SchemaContratoPostgreSqlIT",
+    "tests": 32,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.M4SchemaReferenceIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.MigracionesDc92PostgreSqlIT",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.MigracionesIntegralPostgreSqlIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.config.ParticipacionesPortWiringIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.evaluacion.EvaluacionDocenteM6HttpIT",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.evaluacion.EvaluacionM6DesactivadaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.ActivacionDocenteApagadaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.ActivacionDocenteHttpIT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.ActivacionDocenteLimiteHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.AdministracionM1HttpIT",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.AltaEstudiantesHttpIT",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.AuditoriaPermisosPersistenciaIT",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoContenidoConsultaHttpIT",
+    "tests": 11,
+    "failures": 0,
+    "errors": 7,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoContenidoHttpIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoEscrituraSinPoliticaF4HttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoListadoDocenteHttpIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoNarrativaHttpIT",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoPublicacionHttpIT",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.CasoRubricaHttpIT",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.ComposicionM3EdicionPreparadaIT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.DocenteConvocatoriaM1M7IT",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.EstudianteSinPermisosD801HttpIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.InicializacionAdministradorPostgreSqlIT",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.PoliticaConsultarCasoSeguridadIT",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.reporte.ParticipacionesAusenciasDc92HttpIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.reporte.ReporteParticipacionCalificacionHttpIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.reporte.ReporteParticipacionDesactivadoHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.integracion.reporte.ReporteParticipacionDocenteHttpIT",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.FasesIntentoPostgreSqlIT",
+    "tests": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.notificaciones.NotificacionPortWiringIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.AccesoEstudianteBHttpIT",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.CierreAutomaticoDd01QaHttpIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.ContenidoIntentoEstudianteHttpIT",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.EstudianteIntentosM5SecurityIT",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.FasesIntentoEstudianteHttpIT",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.InicioProductivoM4M5QaHttpIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.LiberacionN2QaHttpIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.NotificacionCalificacionRf27QaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.NotificacionCalificacionRf27SmtpQaHttpIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.PersonalAuthSecurityIT",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.PlataformaContractualQaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.PoliticasInicioVencimientoM5HttpIT",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.RecorridoCandidatoM4M5QaHttpIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.RecorridoEstudianteControladoHttpIT",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.RepeticionDd04QaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.ResultadosDd12QaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.RetiroRf21QaHttpIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.security.StudentSessionControlledHttpIT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.ArquitecturaCapasTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.ArquitecturaM2EstructuralTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.ClavesAccesoEstudianteIndependientesConfigTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.dc92.VistaParticipacionDc92Test",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.EsquemaAccesoEstudianteConfigTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.EsquemaFasesIntentoConfigTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.M3CaseAuthorizationAdapterTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.M3CaseReadAuthorizationAdapterTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.M3CasoCreationTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.m6.EvaluacionDocenteM6ComponentesTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.m6.LiberacionN2ComponentesTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.m6.NotificacionCalificacionRf27Test",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.M6EvaluacionAuthorizationAdapterTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.MapeoContextoAcademicoM3Test",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.SesionCodigoAutorizacionSinUsoTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.config.StudentHttpSecurityTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.PrisalyApplicationTests",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.security.M1HttpSecurityContractTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.web.reporte.ReporteParticipacionComponentesTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "app",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.web.reporte.ReporteParticipacionCsvTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m1.infrastructure.IdentityPersistenceIT",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.AccesoEstudianteBServiciosTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.ActivacionDocenteServiceTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.AdministracionIdentidadServiceTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.AltaEstudianteServiceTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.AutenticacionProtegidaServiceTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.ConsultarUsuariosAdministrativosServiceTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.DenyingStudentAccessServiceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.EstudianteSinPermisosDePersonalD801Test",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.GestionActivacionDocenteServiceTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.GestionPermisosServiceTest",
+    "tests": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.IdentityAccessServiceTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.IdentityCatalogServiceTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.InicializacionAdministradorServiceTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.PersonnelAuthenticationServiceTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.application.ProveedorAccesoEstudianteTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.ArquitecturaAccesoEstudianteTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.ArquitecturaCapasM1Test",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.domain.ConjuntoClavesHmacTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.domain.PoliticaContrasenaTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.activacion.ActivacionDocenteConfigTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.ContrasenasBloqueadasClasspathTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.CredentialExposureTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.EstudianteSessionFilterTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.InicializacionAdministradorRunnerTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.LimiteAccesoEstudianteEnMemoriaTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.ProvisionalAccessTokenStoreTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.infrastructure.security.RegistroIntentosEnMemoriaTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m1",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m1.presentation.EstudianteCuentaControllerTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoCommandAddContentIT",
+    "tests": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoCommandConcurrencyIT",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoCommandUpdateIT",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoJpaAggregateReadIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoJpaAggregateTransactionIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoJpaReadIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.CasoPersistenceAdapterIT",
+    "tests": 47,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.EvaluableContentJpaReadIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.ContextoAcademicoProducerReadIT",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.PostgreSqlDockerIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m3.infrastructure.RubricaJpaReadIT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.application.service.GuionNarrativoServiceTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoApplicationServiceTest",
+    "tests": 29,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoContenidoConsultaControllerTest",
+    "tests": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoContenidoControllerTest",
+    "tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoDocenteConsultaServiceTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoDocenteListadoServiceTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoEtagControllerTest",
+    "tests": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoGestionControllerTest",
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoMetadataTest",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoNarrativaCaseBuilderControllerTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoPersistentUpdateServiceTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoPublicacionControllerTest",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.CasoPublicacionListaDc111Test",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.ContenidoAcademicoMetadataTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.domain.narrativa.ValidadorGuionNarrativoCatalogoTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.domain.narrativa.ValidadorGuionNarrativoTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.NarrativaNoPublicadaTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.CasoPersistenceMapperIntegrityTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.CasoPublicationContractTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.CasoUpdateContractTest",
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.ContextoAcademicoProducerMapperTest",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.ContextoAcademicoProtectedReaderTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.infrastructure.persistence.jpa.JsonbCanonicalizerTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.presentation.CasoCreationIdentityTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.presentation.CasoCreationSqlErrorsTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.presentation.CrearCasoRequestTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.RubricaGestionTest",
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m3",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m3.RubricaStructureTest",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m4.infrastructure.Bd0052BaselineIT",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 4
+  },
+  {
+    "modulo": "m4",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m4.infrastructure.M4M1ContratosPostgreSqlIT",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6
+  },
+  {
+    "modulo": "m4",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m4.infrastructure.PostgreSqlDockerSmokeTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m4.infrastructure.ProgramacionParticipacionPostgreSqlIT",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 10
+  },
+  {
+    "modulo": "m4",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m4.infrastructure.SesionAcademicaPostgreSqlIT",
+    "tests": 44,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.api.ContextoProgramacionContratoTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.application.AutorizacionM4ServiceTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.application.CierreAutomaticoDd01Test",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.application.SesionAcademicaServiceTest",
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.domain.DuracionSesionContratoTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.domain.SesionAcademicaDomainTest",
+    "tests": 27,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.ContratosM4AdaptersTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.M4CoordinacionInicioTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.M4EstabilizacionAdaptersTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.M4MigrationResourcesTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.M4ProviderSecurityTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.M4SchemaContractTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.ProgramacionAutenticadaTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.infrastructure.ProgramacionParticipacionConfigurationTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.presentation.ControladoresM4SoloLecturasAutorizadasTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.presentation.ConvocatoriasEstudianteControllerTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.presentation.M4HttpErrorsTest",
+    "tests": 32,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.presentation.SesionCambioEstadoHttpTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m4",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m4.presentation.SesionLugarFisicoHttpTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.AccesoEstudianteM4M5IT",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.AutorizacionRepeticionPostgreSqlIT",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.ComposicionEvaluacionM5M6IT",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.ConcurrenciaLectorM5M6ReservaD06IT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.ConsultaIntentoEvaluacionM5M6IT",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.FallosTecnicosM5IT",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.InicioIntentoIT",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.ParticipacionesM4DesdeM5IT",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.RepositorioIntentosJpaIT",
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.RevisionMacro02PersistenciaIT",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.RobustezPersistenciaM5IT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.acceso.AccesoProtegidoInicioTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.acceso.AccesoProtegidoParticipacionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.acceso.AccesoProtegidoSesionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.acceso.ControlAccesoIntentosTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.fase.FasesIntentoTest",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.fase.PoliticasFaseAprobadasTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.ParticipacionFacadeTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.repeticion.AutorizarRepeticionServicioTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.ResumenIntentoTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.servicio.ActualizarRespuestaServicioTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.servicio.ConsultarIntentoServicioTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.servicio.FinalizarIntentoServicioTest",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.servicio.IniciarIntentoServicioTest",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.servicio.RegistrarRespuestaServicioTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.application.servicio.RespuestasTiemposPersistidosTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.ArquitecturaAccesoProtegidoTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.intento.EstadoIntentoTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.intento.IntentoActualizacionRespuestasTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.intento.IntentoRespuestasTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.intento.IntentoTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.respuesta.ReferenciasCanonicasTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.respuesta.RespuestaTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.domain.respuesta.ValorRespuestaContratoTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.ConfiguracionFasesTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.ConfiguracionParticipacionTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.contenido.ConsultaContenidoIntentoTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.CoordinacionInicioTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.evaluacion.ConsultaIntentoEvaluacionDesdeM5Test",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.evaluacion.EnsamblajeEvaluacionNoPublicadoTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.evaluacion.LecturaIntentoDocenteDesdeM5Test",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.identidad.IdentidadEstudianteDesdeM1Test",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.identidad.SesionEstudianteTitularidadTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.MapeoIntentoFilasCorruptasTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.MapeoIntentoTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.persistencia.RepositorioParticipacionesJdbcTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.programacion.ParticipacionesM4DesdeM5Test",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.programacion.PoliticasInicioCandidatasTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.programacion.TitularidadConvocatoriaDesdeM4Test",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.programacion.TitularidadIntentosDesdeM4Test",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.infrastructure.programacion.TitularidadSesionDesdeM4Test",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.investigacion.InvestigacionA1S1Test",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.InvestigacionControladorContextoTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.InvestigacionPropiedadTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.ErroresTecnicosM5Test",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.ManejadorErroresM5Test",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.ProgramacionM4ErroresHttpTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.provisional.IntentoVistaProvisionalTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.provisional.SolicitudRespuestaProvisionalValidacionTest",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.RespuestaHttpErroresTecnicosTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.rest.FasesIntentoEstudianteMvcTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.rest.IntentosEstudianteM5MvcTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.rest.IntentosM5ControladorTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.rest.IntentosM5DtoTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.TraductorErroresInicioTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m5",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m5.presentation.TraductorErroresM5Test",
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m6.infrastructure.CalificacionJdbcWriterIT",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m6.infrastructure.CalificacionJpaReadIT",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m6.infrastructure.RetroalimentacionGeneralJpaReadIT",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.integration.ContratosConsumidoresTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.integration.ModelosLimitesEInmutabilidadTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.proxy.EvaluacionProtectionProxyTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.service.EntradaEvaluacionMapperTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.service.EvaluarIntentoServiceTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.service.PrepararContextoEvaluacionServiceTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.application.service.PrepararEvaluacionProtegidaTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.domain.model.CalificacionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.domain.model.RetroalimentacionGeneralTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.domain.strategy.EstrategiaEvaluacionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m6",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m6.domain.strategy.EstrategiaPonderadaS1Test",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m7.M7ConvocatoriaPostgreSqlIT",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m7.M7EnvioWorkerPostgreSqlIT",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "failsafe-reports",
+    "suite": "com.prisaly.m7.M7ObservacionesDc86PostgreSqlIT",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.CifradorCodigoAccesoAesGcmTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.ClasificacionErrorCorreoTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.infrastructure.CorreoActivacionDocenteAdapterTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.infrastructure.ZonaHorariaConvocatoriaTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.JavaMailProveedorCorreoAdapterTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.M4FallbackSinM7Test",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.M7ObserverTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.M7WorkerDisabledTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.PoliticaReintentosTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.ProcesarEntregasCodigoAccesoServiceTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.ProcesarEnviosPendientesServiceTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "modulo": "m7",
+    "fase": "surefire-reports",
+    "suite": "com.prisaly.m7.StudentAccessDeliveryM1M7Test",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+]

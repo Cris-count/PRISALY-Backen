@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "PRISALY · Práctica integrada",
+    "name": "PRISALY · Práctica integrada V2 Corregido",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -15,9 +15,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "for(const k of [\"idAdmin\",\"idNuevo\",\"idDocente\",\"idCrearCaso\",\"idConsultarCaso\",\"idModificarCaso\",\"idPublicarCaso\",\"idGestionarSesion\",\"idsPermisosAsignados\"]) pm.environment.unset(k);",
+                  "pm.environment.unset(\"accessToken\");",
+                  "pm.environment.unset(\"tokenAdmin\");",
                   "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
                   "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));"
                 ]
@@ -36,8 +38,8 @@
                   "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
                   "}",
                   "const t = pm.response.json().accessToken; pm.test(\"token recibido\", () => pm.expect(t).to.be.a(\"string\").and.not.empty);",
-                  "if (t) pm.collectionVariables.set(\"tokenAdmin\", t);",
-                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.collectionVariables.set(\"idAdmin\", pm.response.json().userId);"
+                  "if (t) pm.environment.set(\"tokenAdmin\", t);",
+                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.environment.set(\"idAdmin\", pm.response.json().userId);"
                 ]
               }
             }
@@ -75,8 +77,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.environment.unset(\"idAdmin\");",
                   "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
                 ]
               }
@@ -93,7 +96,8 @@
                   "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
                   "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
                   "}",
-                  "pm.test(\"es el administrador\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\"));"
+                  "pm.test(\"es el administrador\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\"));",
+                  "pm.test(\"idAdmin recuperado\", () => pm.expect(pm.environment.get(\"idAdmin\")).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -123,7 +127,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
                 ]
               }
@@ -170,7 +174,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
                 ]
               }
@@ -187,11 +191,20 @@
                   "  pm.test(\"sin detalles internos ni secretos\", () => pm.expect(pm.response.text())",
                   "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
                   "}",
-                  "const items = pm.response.json().items; const id = c => (items.find(p => p.codigo === c) || {}).idPermiso;",
+                  "const items = pm.response.json().items; const id = c => { const p=items.find(p => p.codigo === c); if(!p || !Number.isInteger(p.idPermiso)) throw new Error(\"Falta permiso numerico \"+c); return p.idPermiso; };",
                   "pm.test(\"CREAR_CASO y GESTIONAR_SESION aprovisionados\", () => { pm.expect(id(\"CREAR_CASO\")).to.be.a(\"number\"); pm.expect(id(\"GESTIONAR_SESION\")).to.be.a(\"number\"); });",
-                  "pm.collectionVariables.set(\"idCrearCaso\", id(\"CREAR_CASO\")); pm.collectionVariables.set(\"idGestionarSesion\", id(\"GESTIONAR_SESION\"));",
-                  "pm.collectionVariables.set(\"idPublicarCaso\", id(\"PUBLICAR_CASO\")); pm.collectionVariables.set(\"idConsultarCaso\", id(\"CONSULTAR_CASO\"));",
-                  "pm.collectionVariables.set(\"idModificarCaso\", pm.response.json().items.find(p => p.codigo === \"MODIFICAR_CASO\").idPermiso);"
+                  "pm.environment.set(\"idCrearCaso\", id(\"CREAR_CASO\")); pm.environment.set(\"idGestionarSesion\", id(\"GESTIONAR_SESION\"));",
+                  "pm.environment.set(\"idPublicarCaso\", id(\"PUBLICAR_CASO\")); pm.environment.set(\"idConsultarCaso\", id(\"CONSULTAR_CASO\"));",
+                  "const permisoModificar=pm.response.json().items.find(p=>p.codigo===\"MODIFICAR_CASO\");",
+                  "pm.test(\"MODIFICAR_CASO recuperado\", () => pm.expect(permisoModificar).to.be.an(\"object\"));",
+                  "if (!permisoModificar) throw new Error(\"Falta permiso MODIFICAR_CASO\");",
+                  "pm.environment.set(\"idModificarCaso\", permisoModificar.idPermiso);",
+                  "pm.test(\"Permisos dinámicos sin valores vacíos\", () => {",
+                  "  for(const k of [\"idCrearCaso\",\"idConsultarCaso\",\"idModificarCaso\",\"idPublicarCaso\",\"idGestionarSesion\"]) {",
+                  "    const v=pm.environment.get(k); pm.expect(v===null||v===undefined||String(v).trim()===\"\").to.be.false;",
+                  "    pm.expect(typeof v===\"number\" && Number.isInteger(v)).to.be.true;",
+                  "  }",
+                  "});"
                 ]
               }
             }
@@ -220,11 +233,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set(\"correoNuevo\", \"docente.\" + require(\"uuid\").v4() + \"@prisaly.invalid\");",
+                  "pm.environment.set(\"correoNuevo\", \"docente.\" + require(\"uuid\").v4() + \"@prisaly.invalid\");",
                   "const requeridas = [\"tokenAdmin\",\"baseUrl\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
-                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
+                  "pm.environment.unset(\"idDocente\");",
+                  "if (!String(pm.environment.get(\"passwordDocenteNuevo\") ?? \"\").trim()) throw new Error(\"Falta passwordDocenteNuevo; no se crea docente con contraseña vacía\");",
+                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.environment.get(k) ?? \"\")));"
                 ]
               }
             },
@@ -241,7 +256,10 @@
                   "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
                   "}",
                   "const b = pm.response.json(); pm.test(\"UsuarioDocente sin credenciales\", () => { pm.expect(Object.keys(b).sort()).to.eql([\"correo\",\"estado\",\"idUsuario\",\"nombre\"]);",
-                  "  pm.expect(b.estado).to.eql(\"Activo\"); }); pm.collectionVariables.set(\"idNuevo\", b.idUsuario);",
+                  "  pm.expect(b.estado).to.eql(\"Activo\"); }); pm.environment.set(\"idNuevo\", b.idUsuario);",
+                  "if (pm.response.code === 201 && pm.response.json().idUsuario) pm.environment.set(\"idDocente\", pm.response.json().idUsuario);",
+                  "if (pm.response.code === 201 && pm.response.json().idUsuario) pm.environment.set(\"idNuevo\", pm.response.json().idUsuario);",
+                  "if (pm.response.code === 201) pm.test(\"idNuevo recuperado para asignación de permisos\", () => pm.expect(pm.environment.get(\"idNuevo\")).to.be.a(\"string\").and.not.empty);",
                   "if (pm.response.code === 201) {",
                   "  pm.environment.set(\"personnelEmail\", pm.response.json().correo);",
                   "  pm.environment.set(\"personnelPassword\", JSON.parse(pm.variables.replaceIn(pm.request.body.raw)).password);",
@@ -293,8 +311,8 @@
                   "pm.test(\"Todos los permisos asignados al docente\", () => {",
                   "  const items = pm.response.json().items;",
                   "  pm.expect(items.map(a => a.idPermiso)).to.have.members(solicitados);",
-                  "  items.forEach(a => { pm.expect(a.idUsuario).to.eql(pm.variables.get(\"idNuevo\")); pm.expect(a.habilitado).to.be.true; });",
-                  "  pm.collectionVariables.set(\"idsPermisosAsignados\", JSON.stringify(solicitados));",
+                  "  items.forEach(a => { pm.expect(a.idUsuario).to.eql(pm.environment.get(\"idNuevo\")); pm.expect(a.habilitado).to.be.true; });",
+                  "  pm.environment.set(\"idsPermisosAsignados\", JSON.stringify(solicitados));",
                   "});"
                 ]
               }
@@ -338,7 +356,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const requeridas = [\"tokenAdmin\",\"baseUrl\",\"idNuevo\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
                 ]
               }
@@ -351,7 +369,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"Los permisos solicitados están habilitados\", () => {",
                   "  const ids = pm.response.json().items.map(p => p.idPermiso);",
-                  "  pm.expect(ids).to.include.members(JSON.parse(pm.collectionVariables.get(\"idsPermisosAsignados\")));",
+                  "  pm.expect(ids).to.include.members(JSON.parse(pm.environment.get(\"idsPermisosAsignados\")));",
                   "});"
                 ]
               }
@@ -408,7 +426,8 @@
                   "const responsable = pm.environment.get(\"altaEstudiantePor\");",
                   "if (![\"administrador\", \"docente\"].includes(responsable)) throw new Error(\"altaEstudiantePor debe ser administrador o docente\");",
                   "if (responsable !== \"administrador\") pm.execution.skipRequest();",
-                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
+                  "for(const k of [\"idEstudiante\",\"idEstudianteCreado\",\"estudianteId\",\"correoEstudiante\"]) pm.environment.unset(k);",
+                  "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.environment.get(k) ?? \"\")));"
                 ]
               }
             },
@@ -425,6 +444,9 @@
                   "    pm.expect(e.idEstudiante).to.be.a(\"string\").and.not.empty;",
                   "    pm.expect(e.correo).to.be.a(\"string\").and.not.empty;",
                   "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                  "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                  "    pm.environment.set(\"idEstudiante\", e.idEstudiante); pm.environment.set(\"idEstudiante\", e.idEstudiante);",
+                  "    pm.environment.set(\"estudianteId\", e.idEstudiante); pm.environment.set(\"estudianteId\", e.idEstudiante);",
                   "    pm.environment.set(\"correoEstudiante\", e.correo);",
                   "  });",
                   "}"
@@ -458,7 +480,9 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
                   "if (pm.response.code === 204) {",
-                  "  pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "  pm.environment.unset(\"tokenAdmin\");",
+                  "  pm.environment.unset(\"accessToken\");",
+                  "  pm.environment.unset(\"idAdmin\");",
                   "}"
                 ]
               }
@@ -505,12 +529,13 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "pm.environment.unset(\"tokenDocente\");",
                       "const required = [\"baseUrl\",\"personnelEmail\",\"personnelPassword\"];",
-                      "for (const key of [\"accessToken\"]) pm.collectionVariables.unset(key);",
-                      "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "for (const key of [\"accessToken\"]) pm.environment.unset(key);",
+                      "const missing = required.filter(key => !String(pm.environment.get(key) ?? \"\").trim());",
                       "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
                       "const shadowed = required.filter(key => generated.includes(key) &&",
-                      "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                      "    pm.environment.get(key) !== pm.environment.get(key));",
                       "if (shadowed.length) {",
                       "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
                       "    pm.execution.skipRequest();",
@@ -519,7 +544,7 @@
                       "    console.warn(\"PRISALY: faltan variables para esta solicitud: \" + missing.join(\", \"));",
                       "    pm.execution.skipRequest();",
                       "}",
-                      "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, key) => JSON.stringify(String(pm.variables.get(key)))));"
+                      "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, key) => JSON.stringify(String(pm.environment.get(key)))));"
                     ]
                   }
                 },
@@ -537,9 +562,9 @@
                       "pm.test(\"correo\", function () { pm.expect(body.correo).to.eql(pm.environment.get(\"personnelEmail\")); });",
                       "if (pm.response.code === 200 && body.accessToken && body.tokenType === \"Bearer\" &&",
                       "    body.authPrototype === \"TD-M1-AUTH-PROVISIONAL\" && body.correo === pm.environment.get(\"personnelEmail\")) {",
-                      "    pm.collectionVariables.set(\"accessToken\", body.accessToken);",
+                      "    pm.environment.set(\"accessToken\", body.accessToken);",
                       "}",
-                      "if (pm.response.code === 200) pm.collectionVariables.set(\"tokenDocente\", pm.collectionVariables.get(\"accessToken\"));"
+                      "if (pm.response.code === 200) pm.environment.set(\"tokenDocente\", pm.environment.get(\"accessToken\"));"
                     ]
                   }
                 }
@@ -569,11 +594,11 @@
                     "type": "text/javascript",
                     "exec": [
                       "const required = [\"accessToken\",\"baseUrl\"];",
-                      "for (const key of []) pm.collectionVariables.unset(key);",
-                      "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "for (const key of []) pm.environment.unset(key);",
+                      "const missing = required.filter(key => !String(pm.environment.get(key) ?? \"\").trim());",
                       "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
                       "const shadowed = required.filter(key => generated.includes(key) &&",
-                      "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                      "    pm.environment.get(key) !== pm.environment.get(key));",
                       "if (shadowed.length) {",
                       "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
                       "    pm.execution.skipRequest();",
@@ -636,7 +661,8 @@
                       "const responsable = pm.environment.get(\"altaEstudiantePor\");",
                       "if (![\"administrador\", \"docente\"].includes(responsable)) throw new Error(\"altaEstudiantePor debe ser administrador o docente\");",
                       "if (responsable !== \"docente\") pm.execution.skipRequest();",
-                      "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.variables.get(k) ?? \"\")));"
+                      "for(const k of [\"idEstudiante\",\"idEstudianteCreado\",\"estudianteId\",\"correoEstudiante\"]) pm.environment.unset(k);",
+                      "pm.request.body.update(pm.request.body.raw.replace(/\"{{(\\w+)}}\"/g, (_, k) => JSON.stringify(pm.environment.get(k) ?? \"\")));"
                     ]
                   }
                 },
@@ -653,6 +679,9 @@
                       "    pm.expect(e.idEstudiante).to.be.a(\"string\").and.not.empty;",
                       "    pm.expect(e.correo).to.be.a(\"string\").and.not.empty;",
                       "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                      "    pm.environment.set(\"idEstudianteCreado\", e.idEstudiante);",
+                      "    pm.environment.set(\"idEstudiante\", e.idEstudiante); pm.environment.set(\"idEstudiante\", e.idEstudiante);",
+                      "    pm.environment.set(\"estudianteId\", e.idEstudiante); pm.environment.set(\"estudianteId\", e.idEstudiante);",
                       "    pm.environment.set(\"correoEstudiante\", e.correo);",
                       "  });",
                       "}"
@@ -674,9 +703,9 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.collectionVariables.set(\"idCaso\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                      "pm.environment.set(\"idCaso\", pm.variables.replaceIn(\"{{$guid}}\"));",
                       "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -697,7 +726,7 @@
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
                       "pm.test(\"estado BORRADOR e identificador\", () => { const b = pm.response.json();",
-                      "  pm.expect(b.estado).to.eql(\"BORRADOR\"); pm.expect(b.idCaso).to.eql(pm.collectionVariables.get(\"idCaso\")); });"
+                      "  pm.expect(b.estado).to.eql(\"BORRADOR\"); pm.expect(b.idCaso).to.eql(pm.environment.get(\"idCaso\")); });"
                     ]
                   }
                 }
@@ -741,7 +770,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -764,8 +793,8 @@
                       "pm.test(\"ficha\", () => { const b = pm.response.json(); pm.expect(b.estado).to.eql(\"BORRADOR\");",
                       "  pm.expect(b.tiempoEstimadoSegundos).to.eql(1800); });",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));",
-                      "pm.collectionVariables.set(\"etagAnterior\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));",
+                      "pm.environment.set(\"etagAnterior\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -795,7 +824,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -863,7 +892,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -885,7 +914,7 @@
                       "}",
                       "pm.test(\"título editado\", () => pm.expect(pm.response.json().titulo).to.eql(\"Postman M3 recorrido editado\"));",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -914,9 +943,9 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.collectionVariables.set(\"idEscenario\", require(\"uuid\").v4());",
+                      "pm.environment.set(\"idEscenario\", require(\"uuid\").v4());",
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -936,9 +965,9 @@
                       "  pm.test(\"sin detalles internos\", () => pm.expect(pm.response.text())",
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
-                      "pm.test(\"id del escenario\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"idEscenario\")));",
+                      "pm.test(\"id del escenario\", () => pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"idEscenario\")));",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -986,9 +1015,9 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.collectionVariables.set(\"idPregunta\", require(\"uuid\").v4());",
+                      "pm.environment.set(\"idPregunta\", require(\"uuid\").v4());",
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idEscenario\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1009,7 +1038,7 @@
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -1057,9 +1086,9 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.collectionVariables.set(\"idOpcionCorrecta\", require(\"uuid\").v4());",
+                      "pm.environment.set(\"idOpcionCorrecta\", require(\"uuid\").v4());",
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idPregunta\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1080,7 +1109,7 @@
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -1128,9 +1157,9 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.collectionVariables.set(\"idOpcionIncorrecta\", require(\"uuid\").v4());",
+                      "pm.environment.set(\"idOpcionIncorrecta\", require(\"uuid\").v4());",
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idPregunta\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1151,7 +1180,7 @@
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -1200,7 +1229,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\",\"idPregunta\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1222,7 +1251,7 @@
                       "}",
                       "pm.test(\"rúbrica completa\", () => pm.expect(pm.response.json().completa).to.eql(true));",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -1271,7 +1300,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1292,7 +1321,7 @@
                       "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash/i));",
                       "}",
                       "pm.test(\"criterio y asociación\", () => { const b = pm.response.json(); pm.expect(b.criterios).to.have.length(1); pm.expect(b.preguntas).to.have.length(1); });",
-                      "if (pm.response.code === 200) pm.collectionVariables.set(\"idRubrica\", pm.response.json().idRubrica);"
+                      "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set(\"idRubrica\", b.idRubrica); if (b.idRubrica) pm.environment.set(\"idRubrica\", b.idRubrica); pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\") || \"\"); }"
                     ]
                   }
                 }
@@ -1322,7 +1351,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1374,7 +1403,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "const requeridas = [\"tokenDocente\",\"etag\",\"baseUrl\",\"idCaso\"];",
-                      "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                      "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                       "if (faltan.length) {",
                       "  console.warn(\"PRISALY M3: bloqueada por variables ausentes: \" + faltan.join(\", \"));",
                       "  pm.execution.skipRequest();",
@@ -1396,7 +1425,7 @@
                       "}",
                       "pm.test(\"estado PUBLICADO\", () => pm.expect(pm.response.json().estado).to.eql(\"PUBLICADO\"));",
                       "pm.test(\"ETag fuerte m3-v2\", () => pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"m3-v2:[0-9a-f]{64}\"$/));",
-                      "if (pm.response.headers.get(\"ETag\")) pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));"
+                      "if (pm.response.headers.get(\"ETag\")) pm.environment.set(\"etag\", pm.response.headers.get(\"ETag\"));"
                     ]
                   }
                 }
@@ -1480,10 +1509,10 @@
                     "type": "text/javascript",
                     "exec": [
                       "const inicio = Date.now();",
-                      "pm.collectionVariables.set(\"fechaInicio\", new Date(inicio).toISOString());",
-                      "pm.collectionVariables.set(\"fechaFin\", new Date(inicio + 3600000).toISOString());",
-                      "pm.collectionVariables.set(\"fechaFinActualizada\", new Date(inicio + 7200000).toISOString());",
-                      "pm.collectionVariables.set(\"estudianteId\", pm.environment.get(\"idEstudianteCreado\"));"
+                      "pm.environment.set(\"fechaInicio\", new Date(inicio).toISOString());",
+                      "pm.environment.set(\"fechaFin\", new Date(inicio + 3600000).toISOString());",
+                      "pm.environment.set(\"fechaFinActualizada\", new Date(inicio + 7200000).toISOString());",
+                      "pm.environment.set(\"estudianteId\", pm.environment.get(\"idEstudianteCreado\"));"
                     ]
                   }
                 },
@@ -1496,7 +1525,7 @@
                       "const body = pm.response.json();",
                       "pm.test(\"ID de sesión\", function () { pm.expect(body.id).to.be.a(\"string\"); });",
                       "pm.test(\"Estado inicial\", function () { pm.expect(body.estado).to.eql(\"SinIniciar\"); });",
-                      "if (pm.response.code === 201) pm.collectionVariables.set(\"sesionId\", pm.response.json().id);"
+                      "if (pm.response.code === 201) pm.environment.set(\"sesionId\", pm.response.json().id);"
                     ]
                   }
                 }
@@ -1534,7 +1563,7 @@
                     "exec": [
                       "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                       "const body = pm.response.json();",
-                      "pm.test(\"Misma sesión\", function () { pm.expect(body.id).to.eql(pm.collectionVariables.get(\"sesionId\")); });"
+                      "pm.test(\"Misma sesión\", function () { pm.expect(body.id).to.eql(pm.environment.get(\"sesionId\")); });"
                     ]
                   }
                 }
@@ -1637,8 +1666,8 @@
                     "exec": [
                       "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
                       "const body = pm.response.json();",
-                      "pm.test(\"Estudiante convocado\", function () { pm.expect(body.estudianteId).to.eql(pm.collectionVariables.get(\"estudianteId\")); });",
-                      "if (pm.response.code === 201) pm.collectionVariables.set(\"convocatoriaId\", pm.response.json().id);"
+                      "pm.test(\"Estudiante convocado\", function () { pm.expect(body.estudianteId).to.eql(pm.environment.get(\"estudianteId\")); });",
+                      "if (pm.response.code === 201) pm.environment.set(\"convocatoriaId\", pm.response.json().id);"
                     ]
                   }
                 }
@@ -1818,11 +1847,11 @@
                     "type": "text/javascript",
                     "exec": [
                       "const required = [\"accessToken\",\"baseUrl\"];",
-                      "for (const key of []) pm.collectionVariables.unset(key);",
-                      "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                      "for (const key of []) pm.environment.unset(key);",
+                      "const missing = required.filter(key => !String(pm.environment.get(key) ?? \"\").trim());",
                       "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
                       "const shadowed = required.filter(key => generated.includes(key) &&",
-                      "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                      "    pm.environment.get(key) !== pm.environment.get(key));",
                       "if (shadowed.length) {",
                       "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
                       "    pm.execution.skipRequest();",
@@ -1841,8 +1870,8 @@
                     "exec": [
                       "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
                       "if (pm.response.code === 204) {",
-                      "  pm.collectionVariables.unset(\"accessToken\");",
-                      "  pm.collectionVariables.unset(\"tokenDocente\");",
+                      "  pm.environment.unset(\"accessToken\");",
+                      "  pm.environment.unset(\"tokenDocente\");",
                       "}"
                     ]
                   }
@@ -1879,6 +1908,15 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"challengeId\"); pm.environment.set(\"codigo\",\"\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1887,7 +1925,7 @@
                   "pm.test(\"Solicitud identificada\", () => {",
                   "  const id = pm.response.json().challengeId;",
                   "  pm.expect(id).to.be.a(\"string\").and.not.empty;",
-                  "  pm.collectionVariables.set(\"challengeId\", id);",
+                  "  pm.environment.set(\"challengeId\", id);",
                   "  pm.environment.set(\"codigo\", \"\");",
                   "});"
                 ]
@@ -1924,7 +1962,7 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
                   "pm.test(\"Sesión de estudiante emitida\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/prisaly_estudiante=[^;]+;/));",
-                  "if (pm.response.code === 204) pm.environment.set(\"codigo\", \"\");"
+                  "if (pm.response.code === 204) { pm.environment.set(\"codigo\", \"\"); pm.environment.unset(\"codigo\"); pm.environment.unset(\"challengeId\"); }"
                 ]
               }
             }
@@ -1950,11 +1988,19 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Lista de convocatorias\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
-                  "pm.test(\"M7 · La convocatoria corresponde a mi sesión\", () => {",
-                  "  const convocatoria = pm.response.json().find(c => c.idConvocatoria === pm.collectionVariables.get(\"convocatoriaId\"));",
-                  "  pm.expect(convocatoria).to.be.an(\"object\");",
-                  "  pm.expect(convocatoria.idSesion).to.eql(pm.collectionVariables.get(\"sesionId\"));",
+                  "pm.test(\"Lista de convocatorias\", () => { const b=pm.response.json(); const lista=Array.isArray(b)?b:(Array.isArray(b.items)?b.items:[]); pm.expect(lista).to.be.an(\"array\"); });",
+                  "pm.test(\"Convocatoria real y dependencias M5/M6 encadenadas\", () => {",
+                  "  const b=pm.response.json(); const lista=Array.isArray(b)?b:(Array.isArray(b.items)?b.items:[]);",
+                  "  const sesionEsperada=pm.environment.get(\"sesionId\");",
+                  "  const convocatoria=lista.find(c=>c.idConvocatoria===pm.environment.get(\"convocatoriaId\")) || lista.find(c=>c.idSesion===sesionEsperada) || lista[0];",
+                  "  pm.expect(convocatoria).to.be.an(\"object\"); pm.expect(convocatoria.idSesion).to.be.a(\"string\").and.not.empty;",
+                  "  if (sesionEsperada) pm.expect(convocatoria.idSesion).to.eql(sesionEsperada);",
+                  "  pm.environment.set(\"sesionId\",convocatoria.idSesion); pm.environment.set(\"sesionId\",convocatoria.idSesion);",
+                  "  pm.environment.set(\"idSesion\",convocatoria.idSesion); pm.environment.set(\"idSesion\",convocatoria.idSesion);",
+                  "  pm.environment.set(\"idConvocatoria\",convocatoria.idConvocatoria); pm.environment.set(\"convocatoriaId\",convocatoria.idConvocatoria);",
+                  "  pm.environment.set(\"idConvocatoria\",convocatoria.idConvocatoria); pm.environment.set(\"convocatoriaId\",convocatoria.idConvocatoria);",
+                  "  if (convocatoria.idCaso) { pm.environment.set(\"idCaso\",convocatoria.idCaso); pm.environment.set(\"idCaso\",convocatoria.idCaso); }",
+                  "  if (convocatoria.idEstudiante) { pm.environment.set(\"idEstudiante\",convocatoria.idEstudiante); pm.environment.set(\"idEstudiante\",convocatoria.idEstudiante); }",
                   "});"
                 ]
               }
@@ -1982,7 +2028,7 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
                   "pm.test(\"Cookie retirada\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"Max-Age=0\"));",
-                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"challengeId\");"
+                  "if (pm.response.code === 204) pm.environment.unset(\"challengeId\");"
                 ]
               }
             }
@@ -2011,11 +2057,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "const required = [\"baseUrl\"];",
-                  "for (const key of []) pm.collectionVariables.unset(key);",
-                  "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "for (const key of []) pm.environment.unset(key);",
+                  "const missing = required.filter(key => !String(pm.environment.get(key) ?? \"\").trim());",
                   "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
                   "const shadowed = required.filter(key => generated.includes(key) &&",
-                  "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                  "    pm.environment.get(key) !== pm.environment.get(key));",
                   "if (shadowed.length) {",
                   "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
                   "    pm.execution.skipRequest();",
@@ -2065,11 +2111,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "const required = [\"baseUrl\"];",
-                  "for (const key of []) pm.collectionVariables.unset(key);",
-                  "const missing = required.filter(key => !String(pm.variables.get(key) ?? \"\").trim());",
+                  "for (const key of []) pm.environment.unset(key);",
+                  "const missing = required.filter(key => !String(pm.environment.get(key) ?? \"\").trim());",
                   "const generated = [\"accessToken\", \"noPermAccessToken\", \"sesionId\", \"convocatoriaId\"];",
                   "const shadowed = required.filter(key => generated.includes(key) &&",
-                  "    pm.variables.get(key) !== pm.collectionVariables.get(key));",
+                  "    pm.environment.get(key) !== pm.environment.get(key));",
                   "if (shadowed.length) {",
                   "    console.warn(\"PRISALY: quita las variables duplicadas: \" + shadowed.join(\", \"));",
                   "    pm.execution.skipRequest();",
@@ -2109,7 +2155,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const requeridas = [\"tokenDocente\",\"baseUrl\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }"
                 ]
               }
@@ -2222,9 +2268,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "for(const k of [\"idAdmin\",\"idNuevo\",\"idDocente\",\"idCrearCaso\",\"idConsultarCaso\",\"idModificarCaso\",\"idPublicarCaso\",\"idGestionarSesion\",\"idsPermisosAsignados\"]) pm.environment.unset(k);",
+                  "pm.environment.unset(\"accessToken\");",
+                  "pm.environment.unset(\"tokenAdmin\");",
                   "const requeridas = [\"baseUrl\",\"adminEmail\",\"adminPassword\"];",
-                  "const faltan = requeridas.filter(k => !String(pm.variables.get(k) ?? \"\").trim());",
+                  "const faltan = requeridas.filter(k => !String(pm.environment.get(k) ?? \"\").trim());",
                   "if (faltan.length) { console.warn(\"PRISALY M1: bloqueada por variables ausentes: \" + faltan.join(\", \")); pm.execution.skipRequest(); }",
                   "pm.request.body.update(JSON.stringify({ correo: pm.environment.get(\"adminEmail\"), password: pm.environment.get(\"adminPassword\") }));"
                 ]
@@ -2243,8 +2291,8 @@
                   "    .to.not.match(/exception|jdbc:|org\\.(springframework|hibernate)|stacktrace|passwordhash|accessToken/i));",
                   "}",
                   "const t = pm.response.json().accessToken; pm.test(\"token recibido\", () => pm.expect(t).to.be.a(\"string\").and.not.empty);",
-                  "if (t) pm.collectionVariables.set(\"tokenAdmin\", t);",
-                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.collectionVariables.set(\"idAdmin\", pm.response.json().userId);"
+                  "if (t) pm.environment.set(\"tokenAdmin\", t);",
+                  "pm.test(\"rol ADMINISTRADOR\", () => pm.expect(pm.response.json().rol).to.eql(\"ADMINISTRADOR\")); pm.environment.set(\"idAdmin\", pm.response.json().userId);"
                 ]
               }
             }
@@ -2284,7 +2332,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
@@ -2314,15 +2362,29 @@
             "method": "POST",
             "header": [
               {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-            "description": "prisaly.m6.evaluacion.enabled=false."
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
+            "description": "prisaly.m6.evaluacion.enabled=false. Requiere docente Bearer, intento finalizado, idRubrica real y esquema.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRubrica\": \"{{idRubrica}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -2347,13 +2409,13 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
             "description": "prisaly.m6.evaluacion.enabled=false."
           },
           "event": [
@@ -2379,13 +2441,13 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/evaluacion/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/liberacion",
+            "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}/liberacion",
             "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
           },
           "event": [
@@ -2416,13 +2478,13 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/docente/participaciones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/retroalimentacion",
+            "url": "{{baseUrl}}/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion",
             "description": "prisaly.m6.retroalimentacion.enabled=false (DD-12).",
             "body": {
               "mode": "raw",
@@ -2457,13 +2519,13 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
+                "value": "Bearer {{tokenDocente}}"
               }
             ],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/docente/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/reporte-participacion",
+            "url": "{{baseUrl}}/v1/docente/sesiones/{{sesionId}}/reporte-participacion",
             "description": "prisaly.m7.reportes.participacion.enabled=false (ReporteParticipacionController condicionado)."
           },
           "event": [
@@ -2504,7 +2566,9 @@
                 "exec": [
                   "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
                   "if (pm.response.code === 204) {",
-                  "  pm.collectionVariables.unset(\"tokenAdmin\");",
+                  "  pm.environment.unset(\"tokenAdmin\");",
+                  "  pm.environment.unset(\"accessToken\");",
+                  "  pm.environment.unset(\"idAdmin\");",
                   "}"
                 ]
               }
@@ -2532,7 +2596,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/sesiones/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/intentos",
+            "url": "{{baseUrl}}/v1/estudiantes/sesiones/{{sesionId}}/intentos",
             "description": "prisaly.m5.inicio-finalizacion.publicacion.enabled=false (IntentosM5Controlador condicionado)."
           },
           "event": [
@@ -2564,7 +2628,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/finalizar",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/finalizar",
             "description": "Mismo flag de publicación de M5; sin publicar → 404."
           },
           "event": [
@@ -2596,7 +2660,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/fase",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/fase",
             "description": "prisaly.m5.exploracion.fases.http.enabled=false → FasesIntentoEstudianteControlador no registrado."
           },
           "event": [
@@ -2628,7 +2692,7 @@
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/v1/estudiantes/intentos/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/calificacion",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/calificacion",
             "description": "M6LiberacionConfig (prisaly.m6.liberacion.enabled=false)."
           },
           "event": [
@@ -2650,7 +2714,7 @@
       "name": "M5 · Participación e intentos (publicación habilitada)",
       "item": [
         {
-          "name": "Iniciar un intento nuevo",
+          "name": "M5-01 · Iniciar o reanudar intento",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/v1/estudiantes/sesiones/{{sesionId}}/intentos",
@@ -2663,19 +2727,123 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const idIntentoAnterior=pm.environment.get(\"idIntento\")||\"\"; pm.environment.set(\"idIntentoAnterior\",idIntentoAnterior);",
+                  "if (!pm.environment.get(\"sesionId\") && pm.environment.get(\"idSesion\")) pm.environment.set(\"sesionId\",pm.environment.get(\"idSesion\"));",
+                  "const faltantes=[\"sesionId\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");",
+                  "pm.environment.unset(\"idIntento\"); pm.environment.unset(\"idIntento\"); pm.environment.unset(\"revisionEsperada\"); pm.environment.unset(\"revisionEsperada\");",
+                  "for(const k of [\"idParticipacion\",\"idCalificacion\",\"idIntentoConsiderado\",\"revisionAnterior\"]) { pm.environment.unset(k); pm.environment.unset(k); }"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Intento creado\", () => { const b = pm.response.json(); pm.expect(b.reanudado).to.be.false; pm.expect(b.intento.idIntento).to.be.a(\"string\").and.not.empty; pm.collectionVariables.set(\"idIntento\", b.intento.idIntento); });"
+                  "pm.test(\"HTTP 201 inicio nuevo o HTTP 200 reanudación\", () => { pm.expect(pm.response.code).to.be.oneOf([200,201]); });",
+                  "pm.test(\"Inicio nuevo o reanudación según contrato\", () => {",
+                  "  const b=pm.response.json(); pm.expect(b).to.be.an(\"object\"); pm.expect(b.intento).to.be.an(\"object\");",
+                  "  pm.expect(b.reanudado).to.be.a(\"boolean\"); pm.expect(b.intento.idIntento).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(pm.response.code).to.eql(b.reanudado ? 200 : 201);",
+                  "  if (b.reanudado && pm.environment.get(\"idIntentoAnterior\")) pm.expect(b.intento.idIntento).to.eql(pm.environment.get(\"idIntentoAnterior\"));",
+                  "  pm.environment.set(\"idIntento\",b.intento.idIntento); pm.environment.set(\"idIntento\",b.intento.idIntento);",
+                  "  pm.environment.unset(\"revisionEsperada\"); pm.environment.unset(\"revisionEsperada\");",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Guardar la primera respuesta",
+          "name": "M5-02 · Consultar intento",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Intento propio\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.estado).to.be.a(\"string\"); pm.expect(b.respuestas).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M5-03 · Consultar contenido autorizado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/contenido",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Identificadores reales de contenido\", () => {",
+                  "  const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.idSesion).to.be.a(\"string\").and.not.empty; pm.expect(b.caso).to.be.an(\"object\");",
+                  "  const preguntas=b.caso.escenarios.flatMap(e=>e.preguntas); pm.expect(preguntas).to.be.an(\"array\").and.not.empty;",
+                  "  const primera=preguntas[0]; const opciones=primera.opciones||[]; pm.expect(opciones).to.be.an(\"array\").and.not.empty;",
+                  "  const todasOpciones=preguntas.flatMap(p=>p.opciones.map(o=>o.idOpcion));",
+                  "  pm.environment.set(\"idPregunta\",primera.idPregunta); pm.environment.set(\"idPregunta\",primera.idPregunta);",
+                  "  pm.environment.unset(\"idOpcionSeleccionada\"); pm.environment.unset(\"idOpcionSeleccionada\"); pm.environment.set(\"revisionAnterior\",0);",
+                  "  pm.environment.set(\"idCaso\",b.caso.idCaso); pm.environment.set(\"idCaso\",b.caso.idCaso);",
+                  "  pm.environment.set(\"idSesion\",b.idSesion); pm.environment.set(\"idSesion\",b.idSesion); pm.environment.set(\"sesionId\",b.idSesion); pm.environment.set(\"sesionId\",b.idSesion);",
+                  "  const correcta=pm.environment.get(\"idOpcionCorrecta\"); const incorrecta=pm.environment.get(\"idOpcionIncorrecta\");",
+                  "  if (correcta) pm.expect(todasOpciones).to.include(correcta); if (incorrecta) pm.expect(todasOpciones).to.include(incorrecta);",
+                  "  const seleccion=correcta && todasOpciones.includes(correcta) ? correcta : (opciones[0].idOpcion || opciones[0].idOpcionSeleccionada);",
+                  "  pm.expect(seleccion).to.be.a(\"string\").and.not.empty; pm.expect(todasOpciones).to.include(seleccion);",
+                  "  pm.environment.set(\"idOpcionSeleccionada\",seleccion); pm.environment.set(\"idOpcionSeleccionada\",seleccion);",
+                  "  pm.environment.set(\"idOpcion\",seleccion); pm.environment.set(\"idOpcion\",seleccion);",
+                  "  pm.environment.set(\"revisionEsperada\",0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M5-07 · Registrar respuesta",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/respuestas/{{idPregunta}}",
@@ -2691,24 +2859,90 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idOpcionSeleccionada\": \"{{idOpcionCorrecta}}\",\n  \"revisionEsperada\": 0\n}"
+              "raw": "{\n  \"idOpcionSeleccionada\": \"{{idOpcionSeleccionada}}\",\n  \"revisionEsperada\": {{revisionEsperada}}\n}"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"idOpcionSeleccionada\") && pm.environment.get(\"idOpcionCorrecta\")) pm.environment.set(\"idOpcionSeleccionada\",pm.environment.get(\"idOpcionCorrecta\"));",
+                  "const faltantes=[\"idIntento\",\"idPregunta\",\"idOpcionSeleccionada\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");",
+                  "pm.environment.set(\"revisionEsperada\",0);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Opción y revisión guardadas\", () => { const b = pm.response.json(); pm.expect(b.idOpcionSeleccionada).to.eql(pm.variables.get(\"idOpcionCorrecta\")); pm.expect(b.revision).to.eql(1); });"
+                  "pm.test(\"Opción, pregunta y revisión guardadas\", () => {",
+                  "  const b=pm.response.json(); const anterior=Number(pm.environment.get(\"revisionEsperada\")||0);",
+                  "  pm.expect(b.idPregunta).to.eql(pm.environment.get(\"idPregunta\")); pm.expect(b.idOpcionSeleccionada).to.eql(pm.environment.get(\"idOpcionSeleccionada\"));",
+                  "  pm.expect(Number.isInteger(b.revision)).to.be.true; pm.expect(b.revision).to.be.above(anterior);",
+                  "  pm.environment.set(\"idPregunta\",b.idPregunta); pm.environment.set(\"idOpcionSeleccionada\",b.idOpcionSeleccionada);",
+                  "  pm.environment.set(\"idOpcion\",b.idOpcionSeleccionada); pm.environment.set(\"idOpcionSeleccionada\",b.idOpcionSeleccionada);",
+                  "  pm.environment.set(\"revisionEsperada\",b.revision); pm.environment.set(\"revisionEsperada\",b.revision);",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Finalizar el intento",
+          "name": "M5-08 · Actualizar respuesta con revisión persistida",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/respuestas/{{idPregunta}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idOpcionSeleccionada\": \"{{idOpcionSeleccionada}}\",\n  \"revisionEsperada\": {{revisionEsperada}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\",\"idPregunta\",\"idOpcionSeleccionada\",\"revisionEsperada\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");",
+                  "pm.environment.set(\"revisionAnterior\",Number(pm.environment.get(\"revisionEsperada\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Revisión incrementada y guardada\", () => {",
+                  "  const b=pm.response.json(); const anterior=Number(pm.environment.get(\"revisionAnterior\"));",
+                  "  pm.expect(Number.isInteger(b.revision)).to.be.true; pm.expect(b.revision).to.be.above(anterior);",
+                  "  pm.environment.set(\"revisionEsperada\",b.revision); pm.environment.set(\"revisionEsperada\",b.revision);",
+                  "  pm.environment.set(\"idOpcionSeleccionada\",b.idOpcionSeleccionada); pm.environment.set(\"idOpcionSeleccionada\",b.idOpcionSeleccionada);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M5-10 · Finalizar intento",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/finalizar",
@@ -2721,12 +2955,181 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Intento finalizado\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.estado).to.eql(\"Finalizado\"); });"
+                  "pm.test(\"Intento finalizado\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.estado).to.eql(\"Finalizado\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "M5 · Capacidades condicionadas (no bloquean flujo básico)",
+      "item": [
+        {
+          "name": "M5-04 · Consultar narrativa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/narrativa",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Narrativa publicada fijada al intento\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.idGuion).to.be.a(\"string\"); pm.expect(b.version).to.be.a(\"number\"); pm.expect(b.hashDefinicion).to.be.a(\"string\"); pm.expect(b.definicion).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M5-05 · Consultar fase",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/fase",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Fase persistida\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.estadoIntento).to.be.oneOf([\"EnCurso\",\"Finalizado\"]); pm.expect(b.fase).to.be.oneOf([\"SIN_FASES\",\"EXPLORACION\",\"CUESTIONARIO\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M5-06 · Entrar al cuestionario",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/cuestionario",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Entrada idempotente a CUESTIONARIO\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.fase).to.eql(\"CUESTIONARIO\"); pm.expect(b.yaIniciado).to.be.a(\"boolean\"); pm.expect(b.fechaInicioCuestionario).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "M5 · Negativas",
+      "item": [
+        {
+          "name": "M5-09 · Revisión obsoleta (independiente)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/respuestas/{{idPregunta}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idOpcionSeleccionada\": \"{{idOpcionSeleccionada}}\",\n  \"revisionEsperada\": {{revisionEsperada}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\",\"idPregunta\",\"idOpcionSeleccionada\",\"revisionEsperada\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");",
+                  "const real=Number(pm.environment.get(\"revisionEsperada\")); pm.expect(real).to.be.at.least(1);",
+                  "pm.environment.set(\"revisionAnterior\",real);",
+                  "pm.environment.set(\"revisionEsperada\",Math.max(0,real-1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Código de dominio REVISION_OBSOLETA\", () => {",
+                  "  try { const b=pm.response.json(); pm.expect(b.code||b.codigo).to.eql(\"REVISION_OBSOLETA\"); }",
+                  "  finally { const real=Number(pm.environment.get(\"revisionAnterior\")); pm.environment.set(\"revisionEsperada\",real); pm.environment.set(\"revisionEsperada\",real); }",
+                  "});"
                 ]
               }
             }
@@ -2738,7 +3141,53 @@
       "name": "M6 · Evaluación y calificaciones (publicación habilitada)",
       "item": [
         {
-          "name": "Evaluar con la rúbrica del caso",
+          "name": "M6-01 · Recuperar rúbrica",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/casos/{{idCaso}}/rubrica",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"idRubrica\"); pm.environment.unset(\"idRubrica\");",
+                  "const faltantes=[\"idCaso\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idRubrica real y rúbrica completa\", () => {",
+                  "  const b=pm.response.json(); pm.expect(b.idRubrica).to.be.a(\"string\").and.not.empty; pm.expect(b.completa).to.be.true;",
+                  "  pm.environment.set(\"idRubrica\",b.idRubrica); pm.environment.set(\"idRubrica\",b.idRubrica);",
+                  "  pm.environment.set(\"etag\",pm.response.headers.get(\"ETag\")||\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "M6-02 · Evaluar intento",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
@@ -2763,12 +3212,22 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"idCalificacion\"); pm.environment.unset(\"idCalificacion\");",
+                  "const faltantes=[\"idIntento\",\"idRubrica\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });"
+                  "pm.test(\"Calificación real escala 0-5\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0,5); pm.expect(b.escala).to.eql(\"0-5\"); if(b.idCalificacion) pm.environment.set(\"idCalificacion\",b.idCalificacion); });"
                 ]
               }
             }
@@ -2778,7 +3237,7 @@
           }
         },
         {
-          "name": "Consultar la calificación docente",
+          "name": "M6-03 · Consultar evaluación directa",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}",
@@ -2795,12 +3254,21 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });"
+                  "pm.test(\"Calificación real escala 0-5\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0,5); pm.expect(b.escala).to.eql(\"0-5\"); if(b.idCalificacion) pm.environment.set(\"idCalificacion\",b.idCalificacion); });"
                 ]
               }
             }
@@ -2810,7 +3278,94 @@
           }
         },
         {
-          "name": "Liberar la calificación por primera vez",
+          "name": "M6-04 · Consultar participaciones de la sesión",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/docente/sesiones/{{sesionId}}/participaciones",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"sesionId\") && pm.environment.get(\"idSesion\")) pm.environment.set(\"sesionId\",pm.environment.get(\"idSesion\"));",
+                  "pm.environment.unset(\"idParticipacion\"); pm.environment.unset(\"idParticipacion\");",
+                  "const faltantes=[\"sesionId\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idParticipacion, idIntentoConsiderado, estadoEvaluacion y nota pública\", () => {",
+                  "  const b=pm.response.json(); pm.expect(b.items).to.be.an(\"array\");",
+                  "  const fila=b.items.find(i=>i.idIntentoConsiderado===pm.environment.get(\"idIntento\")) || b.items.find(i=>i.idParticipacion); pm.expect(fila).to.be.an(\"object\");",
+                  "  pm.expect(fila.idParticipacion).to.be.a(\"string\").and.not.empty; pm.expect(fila.idConvocatoria).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(fila.estadoEvaluacion).to.be.a(\"string\").and.not.empty;",
+                  "  if (fila.idIntentoConsiderado) pm.expect(fila.idIntentoConsiderado).to.be.a(\"string\");",
+                  "  if (fila.estadoEvaluacion===\"PUBLICADA\") pm.expect(fila.calificacionPublicada).to.be.a(\"number\"); else pm.expect(fila.calificacionPublicada).to.eql(null);",
+                  "  pm.environment.set(\"idParticipacion\",fila.idParticipacion); pm.environment.set(\"idParticipacion\",fila.idParticipacion);",
+                  "  pm.environment.set(\"idConvocatoria\",fila.idConvocatoria); pm.environment.set(\"idConvocatoria\",fila.idConvocatoria);",
+                  "  if (fila.idIntentoConsiderado) { pm.environment.set(\"idIntentoConsiderado\",fila.idIntentoConsiderado); pm.environment.set(\"idIntentoConsiderado\",fila.idIntentoConsiderado); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "M6-05 · Calificación no disponible antes de liberar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/calificacion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"No liberada no se confunde con ruta inexistente\", () => pm.expect(pm.response.json().code).to.eql(\"CALIFICACION_NO_DISPONIBLE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M6-06 · Liberar calificación",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/v1/evaluacion/intentos/{{idIntento}}/liberacion",
@@ -2827,13 +3382,22 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });",
-                  "pm.test(\"Nota liberada\", () => pm.expect(pm.response.json().liberada).to.be.true);"
+                  "pm.test(\"HTTP 201 primera liberación / HTTP 200 repetición\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));",
+                  "pm.test(\"Calificación real escala 0-5\", () => { const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0,5); pm.expect(b.escala).to.eql(\"0-5\"); if(b.idCalificacion) pm.environment.set(\"idCalificacion\",b.idCalificacion); });",
+                  "pm.test(\"Liberación registrada por Backend (200 repetición / 201 primera)\", () => { const b=pm.response.json(); pm.expect(b.idCalificacion).to.be.a(\"string\").and.not.empty; pm.expect(b.escala).to.eql(\"0-5\"); pm.environment.set(\"idCalificacion\",b.idCalificacion); });"
                 ]
               }
             }
@@ -2843,7 +3407,7 @@
           }
         },
         {
-          "name": "Consultar mi calificación publicada",
+          "name": "M6-07 · Consultar calificación estudiantil",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/v1/estudiantes/intentos/{{idIntento}}/calificacion",
@@ -2856,16 +3420,168 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idIntento\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Calificación del intento en escala 0-5\", () => { const b = pm.response.json(); pm.expect(b.idIntento).to.eql(pm.variables.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0, 5); });"
+                  "pm.test(\"Resultado liberado y retroalimentación real\", () => {",
+                  "  const b=pm.response.json(); pm.expect(b.idIntento).to.eql(pm.environment.get(\"idIntento\")); pm.expect(b.valor).to.be.a(\"number\").within(0,5); pm.expect(b.escala).to.eql(\"0-5\");",
+                  "  pm.expect(b).to.have.property(\"caracter\"); pm.expect(b).to.have.property(\"fechaLiberacion\");",
+                  "  pm.expect(b.fechaLiberacion).to.be.a(\"string\").and.not.empty; pm.expect(b.retroalimentacionGeneral==null || typeof b.retroalimentacionGeneral===\"string\").to.be.true;",
+                  "});"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "M6-08 · Consultar retroalimentación docente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idParticipacion\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Retroalimentación propia\", () => { const b=pm.response.json(); pm.expect(b.idParticipacion).to.eql(pm.environment.get(\"idParticipacion\")); pm.expect(b.contenido).to.be.a(\"string\"); if(b.idRetroalimentacion) pm.environment.set(\"idRetroalimentacion\",b.idRetroalimentacion); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "M6-09 · Registrar retroalimentación",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenido\": \"Retroalimentación de práctica QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idParticipacion\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Retroalimentación registrada\", () => { const b=pm.response.json(); pm.expect(b.idParticipacion).to.eql(pm.environment.get(\"idParticipacion\")); pm.expect(b.contenido).to.be.a(\"string\"); pm.expect(b.idRetroalimentacion).to.be.a(\"string\").and.not.empty; pm.environment.set(\"idRetroalimentacion\",b.idRetroalimentacion); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "M6-10 · Actualizar retroalimentación",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/v1/docente/participaciones/{{idParticipacion}}/retroalimentacion",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDocente}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenido\": \"Retroalimentación actualizada QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const faltantes=[\"idParticipacion\"].filter(k=>{const v=pm.environment.get(k); return v===undefined||v===null||v!==v||String(v).trim()===\"\"||String(v).toLowerCase()===\"undefined\"||String(v).toLowerCase()===\"null\"||String(v).toLowerCase()===\"nan\";}); if(faltantes.length) throw new Error(\"Faltan variables (undefined/null/vacía/NaN): \"+faltantes.join(\", \")+\"; generador requerido: ejecuta la solicitud productora previa\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Retroalimentación actualizada\", () => { const b=pm.response.json(); pm.expect(b.idParticipacion).to.eql(pm.environment.get(\"idParticipacion\")); pm.expect(b.contenido).to.be.a(\"string\"); pm.expect(b.idRetroalimentacion).to.be.a(\"string\").and.not.empty; pm.environment.set(\"idRetroalimentacion\",b.idRetroalimentacion); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     }

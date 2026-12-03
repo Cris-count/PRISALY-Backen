@@ -1,0 +1,1118 @@
+{
+  "perfil": "A",
+  "codigoSalida": 1,
+  "pasos": [
+    {
+      "caso": "Verificar API y ambiente",
+      "http": 200,
+      "ms": 45,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Servicio PRISALY",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "01 · Autenticar administrador",
+      "http": 200,
+      "ms": 91,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "token recibido",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "rol ADMINISTRADOR",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "02 · Consultar la identidad del administrador",
+      "http": 200,
+      "ms": 25,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "es el administrador",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "03 · Consultar roles",
+      "http": 200,
+      "ms": 28,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "incluye ADMINISTRADOR",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "04 · Consultar permisos (catálogo DM1-03)",
+      "http": 200,
+      "ms": 26,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "CREAR_CASO y GESTIONAR_SESION aprovisionados",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "05 · Crear docente con contraseña de prueba",
+      "http": 201,
+      "ms": 113,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "UsuarioDocente sin credenciales",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "06 · Asignar varios permisos al docente",
+      "http": 200,
+      "ms": 120,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Todos los permisos asignados al docente",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "07 · Consultar permisos del docente nuevo",
+      "http": 200,
+      "ms": 29,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Los permisos solicitados están habilitados",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "08 · Crear estudiante y guardar destinatario",
+      "http": null,
+      "ms": null,
+      "aserciones": []
+    },
+    {
+      "caso": "01 · Iniciar sesión correctamente",
+      "http": 200,
+      "ms": 77,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "JSON",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "accessToken",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "tokenType",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "authPrototype",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "correo",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "02 · Consultar mi identidad",
+      "http": 200,
+      "ms": 17,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "JSON",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "correo",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "tokenType",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "authPrototype",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "03 · Crear estudiante y guardar destinatario",
+      "http": 201,
+      "ms": 61,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Cuenta activa con correo e identificador de estudiante",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Alta independiente con el segundo perfil",
+      "http": 201,
+      "ms": 58,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Cuenta independiente activa",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-16 · Correo estudiantil duplicado",
+      "http": 409,
+      "ms": 43,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código DUPLICATE_EMAIL",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Alta estudiantil con correo inválido",
+      "http": 400,
+      "ms": 27,
+      "aserciones": [
+        {
+          "nombre": "HTTP 400",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código VALIDATION_ERROR",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Alta estudiantil sin identidad de personal",
+      "http": 401,
+      "ms": 7,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código UNAUTHENTICATED",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "04 · Crear caso en Borrador",
+      "http": 201,
+      "ms": 49,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "estado BORRADOR e identificador",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "05 · Consultar caso propio",
+      "http": 200,
+      "ms": 76,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ficha",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-07 · Publicar borrador incompleto",
+      "http": 409,
+      "ms": 69,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código CASE_INCOMPLETE",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-08 · Programar un borrador",
+      "http": 409,
+      "ms": 32,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código M4-CASO-NO-PUBLICADO",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "06 · Editar título e historia",
+      "http": 204,
+      "ms": 72,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "07 · Consultar caso editado",
+      "http": 200,
+      "ms": 48,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "título editado",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "08 · Agregar escenario",
+      "http": 201,
+      "ms": 75,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "id del escenario",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "09 · Agregar pregunta al escenario",
+      "http": 201,
+      "ms": 63,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "10 · Agregar opción correcta con explicación",
+      "http": 201,
+      "ms": 91,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "11 · Agregar opción incorrecta con explicación",
+      "http": 201,
+      "ms": 115,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "12 · Guardar rúbrica con criterio y pregunta asociada",
+      "http": 200,
+      "ms": 64,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "rúbrica completa",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "13 · Consultar rúbrica",
+      "http": 200,
+      "ms": 60,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "criterio y asociación",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "14 · Consultar contenido completo",
+      "http": 200,
+      "ms": 60,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "escenario, pregunta y dos opciones con explicación",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "15 · Publicar caso validado",
+      "http": 200,
+      "ms": 101,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "estado PUBLICADO",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ETag fuerte m3-v2",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "M3-B-36 | Rechazar edición de un caso publicado",
+      "http": 409,
+      "ms": 48,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "código CASE_NOT_EDITABLE",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "error con contrato code/message",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "sin detalles internos",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "M3-B-10 | Caso inexistente",
+      "http": 404,
+      "ms": 26,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "código CASE_NOT_FOUND",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "error con contrato code/message",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "sin detalles internos",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "16 · Crear sesión",
+      "http": 201,
+      "ms": 79,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "ID de sesión",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Estado inicial",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "17 · Consultar sesión",
+      "http": 200,
+      "ms": 30,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Misma sesión",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "18 · Actualizar sesión",
+      "http": 200,
+      "ms": 53,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Título actualizado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "19 · M7 · Convocar al estudiante y encolar su notificación",
+      "http": 201,
+      "ms": 82,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Estudiante convocado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "20 · Listar convocatorias",
+      "http": 200,
+      "ms": 44,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Respuesta lista",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Convocatoria duplicada",
+      "http": 409,
+      "ms": 48,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código duplicado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "21 · Iniciar la sesión académica",
+      "http": 200,
+      "ms": 52,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Estado EnCurso",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Marca real",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "01 · Solicitar código por correo",
+      "http": 202,
+      "ms": 30,
+      "aserciones": [
+        {
+          "nombre": "HTTP 202",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Solicitud identificada",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "02 · M7 · Validar el código recibido por correo",
+      "http": 204,
+      "ms": 24,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Sesión de estudiante emitida",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "03 · Consultar mis convocatorias",
+      "http": 200,
+      "ms": 18,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Lista de convocatorias",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "M7 · La convocatoria corresponde a mi sesión",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Comprobar entrega de convocatoria en Mailpit",
+      "http": 200,
+      "ms": 7,
+      "aserciones": [
+        {
+          "nombre": "Buzón responde",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Una convocatoria para el estudiante creado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Iniciar un intento nuevo",
+      "http": 201,
+      "ms": 95,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Intento creado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Consultar el intento propio",
+      "http": 200,
+      "ms": 37,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Identidad del intento",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Recuperar contenido autorizado",
+      "http": 200,
+      "ms": 35,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Contenido JSON",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Consultar fase del caso tradicional",
+      "http": 200,
+      "ms": 23,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Caso sin fases",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Guardar la primera respuesta",
+      "http": 200,
+      "ms": 44,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Opción y revisión guardadas",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-12 · Revisión obsoleta",
+      "http": 409,
+      "ms": 30,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código REVISION_OBSOLETA",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Actualizar respuesta con la revisión persistida",
+      "http": 200,
+      "ms": 42,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Revisión incrementada",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Finalizar el intento",
+      "http": 200,
+      "ms": 62,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Intento finalizado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Evaluar con la rúbrica del caso",
+      "http": 201,
+      "ms": 152,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Calificación del intento en escala 0-5",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Consultar la calificación docente",
+      "http": 200,
+      "ms": 45,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Calificación del intento en escala 0-5",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-14 · Calificación todavía privada",
+      "http": 404,
+      "ms": 27,
+      "aserciones": [
+        {
+          "nombre": "HTTP 404",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código CALIFICACION_NO_DISPONIBLE",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Localizar participación del estudiante convocado",
+      "http": 200,
+      "ms": 41,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Misma convocatoria",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Registrar retroalimentación docente",
+      "http": 201,
+      "ms": 31,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Texto guardado",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Liberar la calificación por primera vez",
+      "http": 201,
+      "ms": 28,
+      "aserciones": [
+        {
+          "nombre": "HTTP 201",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Calificación del intento en escala 0-5",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Nota liberada",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Consultar mi calificación publicada",
+      "http": 200,
+      "ms": 26,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Calificación del intento en escala 0-5",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Retroalimentación del docente visible",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Rechazar consulta sin token",
+      "http": 401,
+      "ms": 4,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "JSON",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "code UNAUTHENTICATED",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Rechazar token inválido",
+      "http": 401,
+      "ms": 4,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "JSON",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "code UNAUTHENTICATED",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "01-02 | M1-POST-02 | Rechazar contraseña incorrecta",
+      "http": 401,
+      "ms": 77,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "JSON",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "code AUTH_FAILED",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "Rechazar consulta de un docente",
+      "http": 403,
+      "ms": 15,
+      "aserciones": [
+        {
+          "nombre": "HTTP 403",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "código ADMIN_REQUIRED",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "error con contrato code/message",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "sin detalles internos ni secretos",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "22 · Finalizar la sesión académica",
+      "http": 200,
+      "ms": 32,
+      "aserciones": [
+        {
+          "nombre": "HTTP 200",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Estado Finalizado",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Marca real",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-17 · Reabrir una sesión finalizada",
+      "http": 409,
+      "ms": 34,
+      "aserciones": [
+        {
+          "nombre": "HTTP 409",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código M4-ESTADO-INVALIDO",
+          "estado": "fallida"
+        }
+      ]
+    },
+    {
+      "caso": "04 · Cerrar mi sesión",
+      "http": 204,
+      "ms": 17,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Cookie retirada",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "PN-18 · Sesión estudiantil cerrada",
+      "http": 401,
+      "ms": 10,
+      "aserciones": [
+        {
+          "nombre": "HTTP 401",
+          "estado": "aprobada"
+        },
+        {
+          "nombre": "Código UNAUTHENTICATED",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "23 · Cerrar sesión",
+      "http": 204,
+      "ms": 13,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        }
+      ]
+    },
+    {
+      "caso": "09 · Cerrar sesión",
+      "http": 204,
+      "ms": 9,
+      "aserciones": [
+        {
+          "nombre": "HTTP 204",
+          "estado": "aprobada"
+        }
+      ]
+    }
+  ],
+  "incidencias": []
+}
