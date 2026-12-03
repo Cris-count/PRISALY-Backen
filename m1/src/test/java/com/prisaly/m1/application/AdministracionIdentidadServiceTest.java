@@ -65,6 +65,22 @@ class AdministracionIdentidadServiceTest {
         when(usuarios.esCuentaEstudiante(ADMIN)).thenReturn(true);
         assertEquals("FORBIDDEN", codigo(servicio::exigirDocenteOAdministradorParaAltaEstudiante));
     }
+
+    @Test
+    void buscarEstudiantesExigeAdministradorODocenteConGestionarSesion() {
+        var servicio = servicio("DOCENTE");
+        actual("ADMINISTRADOR", "Activo");
+        assertEquals(ADMIN, servicio.exigirPersonalQueConvocaEstudiantes());
+        actual("Docente", "Activo");
+        assertEquals("FORBIDDEN", codigo(servicio::exigirPersonalQueConvocaEstudiantes));
+        when(identidad.hasPermission(ADMIN, "GESTIONAR_SESION")).thenReturn(true);
+        assertEquals(ADMIN, servicio.exigirPersonalQueConvocaEstudiantes());
+        actual("Docente", "Inactivo");
+        assertEquals("FORBIDDEN", codigo(servicio::exigirPersonalQueConvocaEstudiantes));
+        actual("ESTUDIANTE", "Activo");
+        assertEquals("FORBIDDEN", codigo(servicio::exigirPersonalQueConvocaEstudiantes));
+    }
+
     @Test
     void sinIdentidadEsNoAutenticado() {
         assertEquals("UNAUTHENTICATED", codigo(() -> servicio("").roles()));

@@ -115,9 +115,36 @@ class AccesoEstudianteBHttpIT {
         String cookie = setCookie.split(";", 2)[0];
 
         assertEquals(200, get("/v1/estudiantes/intentos/" + intento, cookie).statusCode());
+        // DC-CIERRE-F1-01 C3: own profile from the session account, exactly two fields and no-store.
+        var perfil = get("/v1/estudiantes/me", cookie);
+        assertEquals(200, perfil.statusCode(), perfil.body());
+        assertEquals("no-store", perfil.headers().firstValue("Cache-Control").orElse(""));
+        var cuerpoPerfil = json.readTree(perfil.body());
+        assertEquals(2, cuerpoPerfil.size(), perfil.body());
+        assertEquals(correo, cuerpoPerfil.get("correo").asText());
+        assertFalse(cuerpoPerfil.get("nombre").asText().isBlank());
+        assertFalse(perfil.body().contains(estudiante.toString()), "no internal identifiers");
+        // DC-CIERRE-F1-01 C2a: own attempts, read only (repeated GET writes nothing).
+        int filasAntes = cuenta("SELECT count(*) FROM \"Intento\" i JOIN \"Participacion\" p USING (\"idParticipacion\") JOIN \"Convocatoria\" c USING (\"idConvocatoria\") WHERE c.\"idEstudiante\"=?", estudiante);
+        var propios = get("/v1/estudiantes/intentos", cookie);
+        assertEquals(200, propios.statusCode(), propios.body());
+        assertEquals("no-store", propios.headers().firstValue("Cache-Control").orElse(""));
+        var cuerpoPropios = json.readTree(propios.body());
+        assertTrue(cuerpoPropios.hasNonNull("ahoraServidor"));
+        assertEquals(1, cuerpoPropios.get("intentos").size(), propios.body());
+        var propio = cuerpoPropios.get("intentos").get(0);
+        assertEquals(intento.toString(), propio.get("idIntento").asText());
+        assertEquals(1, propio.get("numeroIntento").asInt());
+        assertEquals("EnCurso", propio.get("estado").asText());
+        assertTrue(propio.get("fin").isNull() && propio.get("motivoFinalizacion").isNull());
+        assertEquals(200, get("/v1/estudiantes/intentos", cookie).statusCode());
+        assertEquals(filasAntes, cuenta("SELECT count(*) FROM \"Intento\" i JOIN \"Participacion\" p USING (\"idParticipacion\") JOIN \"Convocatoria\" c USING (\"idConvocatoria\") WHERE c.\"idEstudiante\"=?", estudiante));
         assertEquals(401, get("/v1/personal/me", cookie).statusCode(), "a student cookie is not a personnel identity");
         assertEquals(204, post("/v1/acceso-estudiante/cerrar-sesion", "{}", ORIGIN, cookie).statusCode());
         assertEquals(401, get("/v1/estudiantes/intentos/" + intento, cookie).statusCode());
+        assertEquals(401, get("/v1/estudiantes/me", cookie).statusCode(), "C3 after logout");
+        assertEquals(401, get("/v1/estudiantes/me", null).statusCode(), "C3 without session");
+        assertEquals(401, get("/v1/estudiantes/intentos", cookie).statusCode(), "C2a after logout");
         assertEquals(1, cuenta("SELECT count(*) FROM \"IntentoAccesoEstudiante\" WHERE \"idEstudiante\"=? AND \"evento\"='CIERRE' AND \"resultado\"='SESION_REVOCADA'", estudiante));
         assertEquals(401, post("/v1/acceso-estudiante/validar", "{\"challengeId\":\"" + challenge + "\",\"codigo\":\"" + codigo + "\"}", ORIGIN, null).statusCode(), "single use");
 
@@ -270,6 +297,46 @@ class AccesoEstudianteBHttpIT {
         Map<String, Object> fila = jdbc.queryForMap("SELECT \"estado\", \"cargaCifrada\" FROM \"EntregaCodigoAcceso\" WHERE \"challengeId\"=?::uuid", pendiente);
         assertEquals("CANCELADA_VENCIDA", fila.get("estado"));
         assertNull(fila.get("cargaCifrada"));
+    }
+
+    @Test
+    void perfilEIntentoSeRecuperanEnUnaSesionNuevaYLaSesionVencidaNoLosExpone() throws Exception {
+        String correo = "recuperacion." + UUID.randomUUID() + "@prisaly.test";
+        UUID estudiante = estudiante(correo);
+        UUID intento = cadenaConIntento(estudiante);
+        String primera = AccesoEstudianteQa.login(http, port, jdbc, cifrador, correo);
+        assertEquals(200, get("/v1/estudiantes/me", primera).statusCode());
+        var antes = json.readTree(get("/v1/estudiantes/intentos", primera).body());
+        assertEquals(intento.toString(), antes.get("intentos").get(0).get("idIntento").asText());
+        int participaciones = cuenta("SELECT count(*) FROM \"Participacion\"");
+        int intentos = cuenta("SELECT count(*) FROM \"Intento\"");
+        assertEquals(204, post("/v1/acceso-estudiante/cerrar-sesion", "{}", ORIGIN, primera).statusCode());
+        // D-B2.1 exige 60 segundos entre solicitudes del mismo correo, incluso después del logout.
+        // Se respeta la política real; no se cambia el reloj, el limitador ni la configuración del producto.
+        Thread.sleep(com.prisaly.m1.domain.student.PoliticaCodigoAcceso.REENVIO_MINIMO.plusSeconds(1));
+        String nueva = AccesoEstudianteQa.login(http, port, jdbc, cifrador, correo);
+        assertFalse(primera.equals(nueva), "el nuevo acceso debe emitir otra sesión");
+        for (int n = 0; n < 3; n++) {
+            var respuesta = get("/v1/estudiantes/intentos", nueva);
+            assertEquals(200, respuesta.statusCode());
+            var recuperado = json.readTree(respuesta.body()).get("intentos");
+            assertEquals(antes.get("intentos"), recuperado);
+            assertEquals(1, recuperado.size());
+            assertTrue(recuperado.get(0).get("fase").isNull(), "sin fases publicadas no se consulta la tabla candidata");
+            assertEquals(200, get("/v1/estudiantes/me", nueva).statusCode());
+        }
+        assertEquals(participaciones, cuenta("SELECT count(*) FROM \"Participacion\""));
+        assertEquals(intentos, cuenta("SELECT count(*) FROM \"Intento\""));
+        // Solo envejece la sesión sintética de este contenedor: no modifica el TTL ni la política DD-02.
+        jdbc.update("UPDATE \"SesionEstudiante\" SET \"fechaCreacion\"=now()-interval '9 hours',"
+                + " \"fechaExpiracion\"=now()-interval '1 hour', \"fechaUltimaActividad\"=now()-interval '2 hours'"
+                + " WHERE \"idEstudiante\"=?", estudiante);
+        for (String ruta : List.of("/v1/estudiantes/me", "/v1/estudiantes/intentos")) {
+            var rechazada = get(ruta, nueva);
+            assertEquals(401, rechazada.statusCode());
+            assertFalse(rechazada.body().contains(correo));
+            assertFalse(rechazada.body().contains(intento.toString()));
+        }
     }
 
     // ---------------------------------------------------------------- helpers

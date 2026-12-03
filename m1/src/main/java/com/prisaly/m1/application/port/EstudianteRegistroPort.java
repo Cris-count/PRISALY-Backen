@@ -17,4 +17,10 @@ public interface EstudianteRegistroPort {
 
     /** Exact, case-insensitive lookup by email; only accounts that have a student row. */
     List<EstudianteRegistrado> buscarPorCorreo(String correo);
+
+    /**
+     * DC-CIERRE-DOCENTE-01: case-insensitive substring search on name or email (empty text lists all), ordered by
+     * name and limited to {@code limite} rows; only accounts that have a student row.
+     */
+    List<EstudianteRegistrado> buscar(String texto, int limite);
 }

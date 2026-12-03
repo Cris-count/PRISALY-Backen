@@ -6,8 +6,15 @@ import com.prisaly.m3.application.update.CasoUpdateCommand;
 import com.prisaly.m3.application.update.CasoUpdateCommand.AgregarEscenarioCommand;
 import com.prisaly.m3.application.update.CasoUpdateCommand.AgregarOpcionRespuestaCommand;
 import com.prisaly.m3.application.update.CasoUpdateCommand.AgregarPreguntaCommand;
+import com.prisaly.m3.application.update.CasoUpdateCommand.ActualizarOpcionCommand;
+import com.prisaly.m3.application.update.CasoUpdateCommand.ActualizarPreguntaCommand;
+import com.prisaly.m3.application.update.CasoUpdateCommand.CampoOpcion;
+import com.prisaly.m3.application.update.CasoUpdateCommand.CampoPregunta;
+import com.prisaly.m3.application.update.CasoUpdateCommand.MarcarOpcionCorrectaCommand;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +43,61 @@ public final class CasoContenidoRequest {
         if (!(f.get("esCorrecta") instanceof Boolean correcta)) { throw invalid(); }
         return new AgregarOpcionRespuestaCommand(uuid(f, "idOpcion"), idPregunta, requiredText(f, "texto"),
                 correcta, requiredText(f, "explicacion"), integer(f, "orden"));
+    }
+
+    /** DC-CIERRE-FUNCIONAL-04: {@code {"enunciado"?, "textoAyuda"?}}; at least one field, null help text clears it. */
+    public static List<CasoUpdateCommand> edicionPregunta(UUID idPregunta, String body) {
+        var f = parse(body, Set.of("enunciado", "textoAyuda"));
+        List<CasoUpdateCommand> commands = new ArrayList<>();
+        if (f.containsKey("enunciado")) {
+            commands.add(new ActualizarPreguntaCommand(idPregunta, CampoPregunta.ENUNCIADO, requiredText(f, "enunciado")));
+        }
+        if (f.containsKey("textoAyuda")) {
+            commands.add(new ActualizarPreguntaCommand(idPregunta, CampoPregunta.TEXTO_AYUDA, text(f, "textoAyuda")));
+        }
+        if (commands.isEmpty()) { throw invalid(); }
+        return commands;
+    }
+
+    /**
+     * DC-CIERRE-FUNCIONAL-04: {@code {"texto"?, "explicacion"?, "esCorrecta"?: true}}. Correctness can only be
+     * moved to this option (single choice); {@code false} is rejected so a question never loses its answer by mistake.
+     */
+    public static List<CasoUpdateCommand> edicionOpcion(UUID idOpcion, String body) {
+        var f = parse(body, Set.of("texto", "explicacion", "esCorrecta"));
+        List<CasoUpdateCommand> commands = new ArrayList<>();
+        if (f.containsKey("texto")) {
+            commands.add(new ActualizarOpcionCommand(idOpcion, CampoOpcion.TEXTO, requiredText(f, "texto")));
+        }
+        if (f.containsKey("explicacion")) {
+            commands.add(new ActualizarOpcionCommand(idOpcion, CampoOpcion.EXPLICACION, requiredText(f, "explicacion")));
+        }
+        if (f.containsKey("esCorrecta")) {
+            if (!Boolean.TRUE.equals(f.get("esCorrecta"))) { throw invalid(); }
+            commands.add(new MarcarOpcionCorrectaCommand(idOpcion));
+        }
+        if (commands.isEmpty()) { throw invalid(); }
+        return commands;
+    }
+
+    /** DC-CIERRE-FUNCIONAL-04: {@code {"orden": ["uuid", ...]}}, the complete new order of the siblings. */
+    public static List<UUID> orden(String body) {
+        try (var parser = new JsonFactory().createParser(body)) {
+            if (parser.nextToken() != JsonToken.START_OBJECT || parser.nextToken() != JsonToken.FIELD_NAME
+                    || !"orden".equals(parser.currentName()) || parser.nextToken() != JsonToken.START_ARRAY) {
+                throw invalid();
+            }
+            List<UUID> ids = new ArrayList<>();
+            while (parser.nextToken() != JsonToken.END_ARRAY) {
+                if (parser.currentToken() != JsonToken.VALUE_STRING) { throw invalid(); }
+                String value = validated(parser.getText());
+                UUID id = UUID.fromString(value);
+                if (!id.toString().equalsIgnoreCase(value)) { throw invalid(); }
+                ids.add(id);
+            }
+            if (parser.nextToken() != JsonToken.END_OBJECT || parser.nextToken() != null) { throw invalid(); }
+            return ids;
+        } catch (IOException ex) { throw invalid(); }
     }
 
     private static Map<String, Object> parse(String body, Set<String> allowed) {

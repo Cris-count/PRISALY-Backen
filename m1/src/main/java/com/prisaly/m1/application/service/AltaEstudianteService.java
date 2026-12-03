@@ -78,6 +78,25 @@ public class AltaEstudianteService {
         return estudiantes.buscarPorCorreo(correo);
     }
 
+    /** DC-CIERRE-DOCENTE-01: maximum rows returned by the staff search. */
+    public static final int LIMITE_BUSQUEDA_PERSONAL = 20;
+    /** DC-CIERRE-DOCENTE-02: a search needs some text; the roster is not browsable without a criterion. */
+    public static final int MINIMO_BUSQUEDA_PERSONAL = 2;
+
+    /**
+     * DC-CIERRE-DOCENTE-01/02: whoever convokes students (an active administrator, or an active teacher with
+     * GESTIONAR_SESION) searches them by name or email, 2 to 100 characters, at most 20 rows, without identifiers of
+     * the user account. Read only. PRISALY has a single institution, so the scope is the institution's students.
+     */
+    public List<EstudianteRegistrado> buscarPorPersonal(String texto) {
+        administracion.exigirPersonalQueConvocaEstudiantes();
+        String t = texto == null ? "" : texto.trim();
+        if (t.length() < MINIMO_BUSQUEDA_PERSONAL || t.length() > 100) {
+            throw new IdentityDomainException("VALIDATION_ERROR", "El texto de búsqueda debe tener entre 2 y 100 caracteres");
+        }
+        return estudiantes.buscar(t, LIMITE_BUSQUEDA_PERSONAL);
+    }
+
     private static void auditarAlConfirmar(UUID usuario, UUID estudiante, UUID actor) {
         Runnable linea = () -> auditoria.info(
                 "AUDITORIA_IDENTIDAD accion=ALTA_ESTUDIANTE usuario={} estudiante={} actor={} credencial=NINGUNA",

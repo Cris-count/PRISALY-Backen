@@ -110,6 +110,30 @@ class AltaEstudianteServiceTest {
     }
 
     @Test
+    void busquedaDelPersonalExigeQuienConvocaYLimitaResultados() {
+        var fila = new EstudianteRegistrado(UUID.randomUUID(), UUID.randomUUID(), "Ana", "a@prisaly.test", "Activo");
+        when(estudiantes.buscar("ana", AltaEstudianteService.LIMITE_BUSQUEDA_PERSONAL)).thenReturn(List.of(fila));
+        assertEquals(List.of(fila), servicio.buscarPorPersonal("  ana "));
+        verify(administracion).exigirPersonalQueConvocaEstudiantes();
+        org.mockito.Mockito.verify(administracion, org.mockito.Mockito.never())
+                .exigirDocenteOAdministradorParaAltaEstudiante();
+    }
+
+    @Test
+    void busquedaDelPersonalRechazaSinPermisoOTextoFueraDeRangoSinConsultar() {
+        when(administracion.exigirPersonalQueConvocaEstudiantes())
+                .thenThrow(new IdentityDomainException("FORBIDDEN", "Se requiere el permiso de gestionar sesiones"));
+        assertEquals("FORBIDDEN", assertThrows(IdentityDomainException.class,
+                () -> servicio.buscarPorPersonal("ana")).code());
+        org.mockito.Mockito.reset(administracion);
+        for (String texto : new String[] {null, "", " a ", "x".repeat(101)}) {
+            assertEquals("VALIDATION_ERROR", assertThrows(IdentityDomainException.class,
+                    () -> servicio.buscarPorPersonal(texto)).code(), String.valueOf(texto));
+        }
+        org.mockito.Mockito.verifyNoInteractions(estudiantes);
+    }
+
+    @Test
     void sinInterruptorNoHayBeansNiRutas() {
         for (Class<?> tipo : List.of(AltaEstudiantesConfig.class, AdministracionEstudiantesController.class)) {
             ConditionalOnProperty c = tipo.getAnnotation(ConditionalOnProperty.class);

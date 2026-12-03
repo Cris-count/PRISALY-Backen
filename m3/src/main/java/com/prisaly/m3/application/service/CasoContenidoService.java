@@ -34,9 +34,19 @@ public final class CasoContenidoService {
     }
 
     public CasoUpdateResult aplicar(UUID caseId, Supplier<String> fingerprint, Supplier<CasoUpdateCommand> command) {
+        Objects.requireNonNull(command, "command");
+        return aplicarVarios(caseId, fingerprint, () -> List.of(Objects.requireNonNull(command.get())));
+    }
+
+    /**
+     * DC-CIERRE-FUNCIONAL-04: several field commands of one request (for example statement and help text of a
+     * question) applied in a single transaction under the same precondition.
+     */
+    public CasoUpdateResult aplicarVarios(UUID caseId, Supplier<String> fingerprint,
+            Supplier<List<CasoUpdateCommand>> commands) {
         Objects.requireNonNull(caseId, "caseId");
         Objects.requireNonNull(fingerprint, "fingerprint");
-        Objects.requireNonNull(command, "command");
+        Objects.requireNonNull(commands, "commands");
         UUID user = VerificacionCaso.usuarioActual(identity);
         VerificacionCaso.exigir(() -> authorization != null && authorization.canModifyCase(user.toString(), caseId.toString()),
                 DENEGADO);
@@ -46,9 +56,10 @@ public final class CasoContenidoService {
         if (!user.toString().equalsIgnoreCase(stored.docenteId())) { throw denied(); }
         ContenidoEvaluableLock.assertDraftEditable(stored);
         String expected = fingerprint.get();
-        CasoUpdateCommand parsed = Objects.requireNonNull(command.get());
+        List<CasoUpdateCommand> parsed = List.copyOf(commands.get());
+        if (parsed.isEmpty()) { throw new IllegalArgumentException("At least one content command is required"); }
         try {
-            return updates.update(caseId, expected, List.of(parsed));
+            return updates.update(caseId, expected, parsed);
         } catch (CasoDomainException classified) {
             throw classified;
         } catch (RuntimeException failure) {
