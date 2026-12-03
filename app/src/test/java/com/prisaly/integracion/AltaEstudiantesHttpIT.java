@@ -208,6 +208,31 @@ class AltaEstudiantesHttpIT {
         assertFalse(listado.body().toLowerCase().contains("idusuario"), listado.body());
     }
 
+    @Test
+    void altaPersonalExigeCuentaActivaYValidaEntradaSinExigirPermisoDeBusqueda() throws Exception {
+        String ruta = "/v1/personal/estudiantes";
+        String correoAnonimo = correo();
+        assertEquals(401, send("POST", ruta, null,
+                "{\"nombre\":\"Anonimo\",\"correo\":\"" + correoAnonimo + "\"}").statusCode());
+        assertEquals(0, usuariosCon(correoAnonimo));
+        assertEquals(201, send("POST", ruta, tokenAdmin,
+                "{\"nombre\":\"Alta admin personal\",\"correo\":\"" + correo() + "\"}").statusCode());
+
+        String correoDocente = "doc.matriz." + UUID.randomUUID() + "@prisaly.test";
+        UUID docente = catalog.registerUser("Docente sin permiso de búsqueda", correoDocente, CLAVE, ROL_DOCENTE)
+                .getIdUsuario();
+        String token = login(correoDocente, CLAVE);
+        assertEquals(201, send("POST", ruta, token,
+                "{\"nombre\":\"Alta docente\",\"correo\":\"" + correo() + "\"}").statusCode());
+        error(send("POST", ruta, token, "{\"nombre\":\"\",\"correo\":\"invalido\"}"), 400, "VALIDATION_ERROR");
+        jdbc.update("UPDATE \"Usuario\" SET \"estado\"='Inactivo' WHERE \"idUsuario\"=?", docente);
+        String correoDenegado = correo();
+        // El filtro de personal invalida el token de la cuenta inactiva antes del controlador: 401.
+        error(send("POST", ruta, token,
+                "{\"nombre\":\"No crear\",\"correo\":\"" + correoDenegado + "\"}"), 401, "UNAUTHENTICATED");
+        assertEquals(0, usuariosCon(correoDenegado));
+    }
+
     /** DC-CIERRE-DOCENTE-01: the teacher registers and finds students by name or email, without identifiers. */
     @Test
     void elDocenteRegistraYBuscaEstudiantesPorNombreOCorreoConCamposMinimos() throws Exception {
