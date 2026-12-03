@@ -176,6 +176,27 @@ class M4SchemaContratoPostgreSqlIT {
         assertDoesNotThrow(() -> M4SchemaAutoConfiguration.verificar(jdbc, M4SchemaContract.V013_INTEGRAL_DC92_SIM));
         rechaza(M4SchemaContract.V013_INTEGRAL_DC92);
     }
+    // DC-CIERRE-EVALUACION-FINAL-02: V027 (db/f303r-propuesta) on top of the deployed QA chain (V026), never alone.
+    @Test void f303rSeAlcanzaDesdeLaBaseQaEnV026YSoloLaReconoceSuContrato() {
+        var previa = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta"));
+        previa.clean(); previa.migrate();
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R);
+        M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta", "classpath:db/f303r-propuesta")).migrate();
+        assertDoesNotThrow(() -> M4SchemaAutoConfiguration.verificar(jdbc, M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R));
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92);
+        assertEquals("001,002,003,004,005,006,007,008,009,013,014,015,016,019,020,021,022,023,025,026,027", historialMigrado());
+    }
+    @Test void f303rDetectaLaProteccionF303DesactivadaOEliminada() {
+        var flyway = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/sim-integral-propuesta", "classpath:db/f303r-propuesta"));
+        flyway.clean(); flyway.migrate();
+        jdbc.execute("ALTER TABLE public.\"RubricaPregunta\" DISABLE TRIGGER tr_rubricapregunta_bloqueo_f303");
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R);
+        jdbc.execute("ALTER TABLE public.\"RubricaPregunta\" ENABLE TRIGGER tr_rubricapregunta_bloqueo_f303");
+        assertDoesNotThrow(() -> M4SchemaAutoConfiguration.verificar(jdbc, M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R));
+        jdbc.execute("DROP TRIGGER tr_recuperacion_completa_f303r ON public.\"RecuperacionValoresRubrica\"");
+        rechaza(M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R);
+    }
     @Test void integralDc92SimRechazaLaInvestigacionV024NoIncluida() {
         var flyway = M4SchemaFixture.flyway(db, con(INTEGRAL_DC92, "classpath:db/dc116-propuesta", "classpath:db/sim-integral-propuesta"));
         flyway.clean(); flyway.migrate();

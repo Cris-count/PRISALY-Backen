@@ -23,7 +23,8 @@ public class EsquemaFasesIntentoConfig {
 
     static final String CODIGO = "SIM-FASES-ESQUEMA-REQUERIDO";
     static final Set<String> PERMITIDOS = Set.of(M4SchemaContract.V013_SIM_AB, M4SchemaContract.V013_DD02B_SIM_AB,
-            M4SchemaContract.V013_INTEGRAL_DC92_SIM);
+            M4SchemaContract.V013_INTEGRAL_DC92_SIM,
+            M4SchemaContract.V013_INTEGRAL_DC92_SIM_F303R);
 
     @Bean
     SmartInitializingSingleton verificarEsquemaFasesIntento(
